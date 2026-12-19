@@ -1,4 +1,30 @@
-# Structural Intervention Engine (SIE) v0.1.0
+# Structural Intervention Engine (SIE) v0.2.0
+## v0.2.0 探索と評価学習
+
+Python 3.10以上。外部ライブラリ、通信、APIキーは不要です。展開後、この README と同じフォルダで実行してください。Windows は demo.bat でも起動できます。
+
+    python -m sie.sesm
+    python -m sie.sesm --rate
+    python -m sie.sesm examples/domain_transfer.json --budget 20 --patience 3
+    python -m unittest discover -s tests
+
+初回は trace.json の各候補の予測値、採択した操作、変化の前後、構造パターンを確認します。出力は毎回上書きします。別名保存は --output run2.json です。
+
+--rate では結果を見て、1（既知で面白くない）から5（発見が大きい）で評価します。Enter は学習保留、q は手動終了。評価だけを ratings.jsonl に追記します。次回は自動実行でも同じファイルを先頭から読み直して補正係数を復元します。未学習の対照実験には --log fresh.jsonl のように未使用名を指定してください。構造の記憶は各実行ごとに初期化します。
+
+### 計算の読み方
+
+1. 従来の制約付き候補に対して状態遷移をシミュレーションします。locked は固定、protected は逸脱に対する減点です。
+2. 変数の増減方向、同時に変化した変数間の符号付き辺、辺や解釈の更新を集合にします。過去との最大 Jaccard 類似度を1から引くと構造的新規性 N です。操作名と増減量の違いは無視します。変数名の同義語は手動統一が必要です。同時変化だけで実世界の因果は立証できません。
+3. 旧スコアに 0.4N − 0.25(1−N) を加え、特徴量の線形補正を足します。評価1〜5を −1〜1 に変換し、正規化最小平均二乗法で補正係数を更新します。予測値は確率ではありません。
+4. 最高予測値が --threshold（既定0.15）未満で --patience（既定2）回続くと最後の候補は実行せず exploration_saturated を返します。猶予中は実行します。候補なし、予算切れ、手動終了は別記録です。終了条件は手動設定です。
+
+### 実験上の限界
+
+examples/explore.json は承認の増加から調査と負担への波及だけをモデル化した仮想例です。線形なので承認を減らすと調査も減ります。落胆から仕事への集中という別経路は未実装です。本人の評価は同梱していません。入力は手作りのグラフで、自然言語からの抽出や本人の次の指示の模倣は行いません。学習するのは候補の評価補正です。係数と閾値は実験用の初期値です。
+
+以下は従来の固定スコア版の仕様です。sie.cli では学習を使いません。
+
 
 Experimental **selective exploration in constrained structural space**.
 SIE ranks candidate interventions, predicts bounded changes in an explicit

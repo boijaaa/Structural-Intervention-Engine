@@ -1,0 +1,10 @@
+{
+  "state": {
+    "values": {"承認":0.5, "調査":0.2, "負担":0.25, "職務意識":1.0},
+    "edges": [
+      {"source":"承認","target":"調査","weight":0.8},
+      {"source":"調査","target":"負担","weight":0.9}
+    ]
+  },
+  "model":{"locked":["職務意識"],"manipulable":["承認"]}
+}

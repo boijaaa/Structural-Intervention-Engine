@@ -1,0 +1,151 @@
+"""Personalized exploration over the SIE simulator. Standard library only."""
+import argparse
+import json
+from pathlib import Path
+from .cli import load_case
+from .core import distance
+
+
+def pattern(before, result):
+    """Directed, signed changes. Ignore action labels and step size."""
+    after = result.prediction.state
+    signs = {}
+    for key, value in after.values.items():
+        delta = value - before.values[key]
+        if abs(delta) > 1e-9:
+            signs[key] = '+' if delta > 0 else '-'
+    parts = {('change', k, v) for k, v in signs.items()}
+    for edge in after.edges:
+        if edge.source in signs and edge.target in signs and edge.weight:
+            parts.add(('cochange', edge.source, edge.target, '+' if edge.weight > 0 else '-'))
+    def links(state):
+        return {(e.source, e.target): e.weight for e in state.edges}
+    old, new = links(before), links(after)
+    for pair in old.keys() | new.keys():
+        if old.get(pair) != new.get(pair):
+            parts.add(('edge', *pair, str(new.get(pair))))
+    for key in before.values:
+        if before.frame.get(key, 1) != after.frame.get(key, 1):
+            parts.add(('frame', key, str(after.frame.get(key, 1))))
+        if before.uncertainty.get(key, 0) != after.uncertainty.get(key, 0):
+            parts.add(('observe', key))
+    return parts
+
+
+def novelty(parts, memory):
+    if not parts:
+        return 0.
+    return 1 - max((len(parts & p) / len(parts | p) for p in memory), default=0.)
+
+
+class Learner:
+    """Normalized LMS learns corrections to the fixed simulator score."""
+    def __init__(self):
+        self.weights = {}
+        self.count = 0
+
+    def predict(self, base, x):
+        return base + sum(v * self.weights.get(k, 0.) for k, v in x.items())
+
+    def fit_one(self, base, x, rating):
+        if rating not in range(1, 6):
+            raise ValueError("rating must be 1..5")
+        error = (rating - 3) / 2 - self.predict(base, x)
+        step = .5 * error / (1 + sum(v*v for v in x.values()))
+        for k, v in x.items():
+            self.weights[k] = self.weights.get(k, 0.) + step*v
+        self.count += 1
+
+
+def run(data, budget=12, threshold=.15, patience=2, feedback=None, learner=None):
+    if budget < 0 or patience < 1 or not -1 <= threshold <= 1:
+        raise ValueError("invalid exploration settings")
+    learner = learner or Learner()
+    engine, actions = load_case(data)
+    memory, trace = [], []
+    low = 0
+    reason = 'budget_exhausted'
+    for _ in range(budget):
+        ranked, rejected = engine.rank(actions + engine.candidates())
+        if not ranked:
+            reason = 'no_feasible_candidate'
+            break
+        options = []
+        for e in ranked:
+            parts = pattern(engine.state, e)
+            n = novelty(parts, memory)
+            x = dict(e.metrics, structural=n, bias=1.)
+            for op in ('connect', 'disconnect', 'deltas', 'reframe', 'observe'):
+                x[op] = float(bool(getattr(e.action, op)))
+            base = e.score + .4*n - .25*(1-n)
+            options.append((learner.predict(base, x), e, parts, x, base))
+        options.sort(key=lambda row: -row[0])
+        score, e, parts, x, base = options[0]
+        low = low + 1 if score < threshold else 0
+        row = dict(action=e.action.name, score=score, base=base, features=x,
+                   candidates=[(r[1].action.name, r[0]) for r in options],
+                   rejected=rejected, low_streak=low, executed=False)
+        trace.append(row)
+        if low >= patience:
+            reason = 'exploration_saturated'
+            break
+        old = engine.state
+        engine.state = e.prediction.state
+        engine.history.append(engine.state)
+        engine.counts[engine.signature(e.action)] += 1
+        movement = distance(old, engine.state)
+        memory.append(parts)
+        row.update(executed=True, pattern=sorted(parts), before=old.values,
+                   after=engine.state.values, movement=movement, rating=None)
+        if feedback:
+            rating = feedback(row)
+            if rating == 'q':
+                reason = 'user_stop'
+                break
+            if rating is not None:
+                learner.fit_one(base, x, rating)
+                row['rating'] = rating
+    return dict(stop_reason=reason, steps=len(memory), trace=trace,
+                ratings_seen=learner.count, weights=learner.weights.copy())
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument('case', nargs='?', type=Path, default=Path('examples/explore.json'))
+    p.add_argument('--rate', action='store_true')
+    p.add_argument('--log', type=Path, default=Path('ratings.jsonl'))
+    p.add_argument('--budget', type=int, default=12)
+    p.add_argument('--threshold', type=float, default=.15)
+    p.add_argument('--patience', type=int, default=2)
+    p.add_argument('--output', type=Path, default=Path('trace.json'))
+    args = p.parse_args()
+    if args.output.resolve() in {args.case.resolve(), args.log.resolve()} or args.log.resolve() == args.case.resolve():
+        p.error("case, log and output must be different files")
+    learner = Learner()
+    if args.log.exists():
+        for line in args.log.read_text(encoding='utf8').splitlines():
+            item = json.loads(line)
+            learner.fit_one(item['base'], item['features'], item['rating'])
+
+    def ask(row):
+        print(row['action'], row['before'], '→', row['after'])
+        while True:
+            answer = input('発見の面白さ 1〜5 / Enterで保留 / qで終了 > ').strip()
+            if answer in ('', 'q'):
+                return answer or None
+            if answer in ['1','2','3','4','5']:
+                with args.log.open('a', encoding='utf8') as f:
+                    print(json.dumps(dict(row, rating=int(answer)), ensure_ascii=False), file=f)
+                return int(answer)
+
+    result = run(json.loads(args.case.read_text(encoding='utf-8-sig')),
+                 args.budget, args.threshold, args.patience, ask if args.rate else None, learner)
+    for r in result['trace']:
+        print('実行' if r['executed'] else '保留', r['action'],
+              '新規性', round(r['features']['structural'], 3), '予測値', round(r['score'], 3))
+    print(result['stop_reason'], '学習件数', learner.count)
+    args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf8')
+
+
+if __name__ == '__main__':
+    main()
