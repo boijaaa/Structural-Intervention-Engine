@@ -1,0 +1,436 @@
+{
+  "stop_reason": "budget_exhausted",
+  "steps": 3,
+  "state": {
+    "optimization_pressure": 0.75,
+    "local_efficiency": 0.5860000000000001,
+    "technical_debt": 0.33819000000000005,
+    "maintenance_load": 0.28084115000000004,
+    "correctness": 1.0
+  },
+  "trace": [
+    {
+      "selected": "accelerate",
+      "score": 0.041361093749999994,
+      "metrics": {
+        "novelty": 0.111931875,
+        "information": 0.0,
+        "propagation": 0.20351249999999999,
+        "fidelity": 0.87,
+        "cost": 0.05,
+        "repetition": 0.0
+      },
+      "affected": [
+        "local_efficiency",
+        "maintenance_load",
+        "optimization_pressure",
+        "technical_debt"
+      ],
+      "trajectory": [
+        {
+          "optimization_pressure": 0.7,
+          "local_efficiency": 0.3,
+          "technical_debt": 0.2,
+          "maintenance_load": 0.2,
+          "correctness": 1.0
+        },
+        {
+          "optimization_pressure": 0.7,
+          "local_efficiency": 0.56,
+          "technical_debt": 0.3625,
+          "maintenance_load": 0.2,
+          "correctness": 1.0
+        },
+        {
+          "optimization_pressure": 0.7,
+          "local_efficiency": 0.56,
+          "technical_debt": 0.3625,
+          "maintenance_load": 0.2950625,
+          "correctness": 1.0
+        },
+        {
+          "optimization_pressure": 0.7,
+          "local_efficiency": 0.56,
+          "technical_debt": 0.3625,
+          "maintenance_load": 0.2950625,
+          "correctness": 1.0
+        }
+      ],
+      "state": {
+        "optimization_pressure": 0.7,
+        "local_efficiency": 0.56,
+        "technical_debt": 0.3625,
+        "maintenance_load": 0.2950625,
+        "correctness": 1.0
+      },
+      "frame": {},
+      "uncertainty": {},
+      "edges": [
+        {
+          "source": "optimization_pressure",
+          "target": "local_efficiency",
+          "weight": 0.8
+        },
+        {
+          "source": "optimization_pressure",
+          "target": "technical_debt",
+          "weight": 0.5
+        },
+        {
+          "source": "technical_debt",
+          "target": "maintenance_load",
+          "weight": 0.9
+        }
+      ],
+      "ranked": [
+        {
+          "action": "accelerate",
+          "score": 0.041361093749999994,
+          "metrics": {
+            "novelty": 0.111931875,
+            "information": 0.0,
+            "propagation": 0.20351249999999999,
+            "fidelity": 0.87,
+            "cost": 0.05,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "couple_reduce_debt",
+          "score": 0.03192855724999999,
+          "metrics": {
+            "novelty": 0.067587489,
+            "information": 0.0,
+            "propagation": 0.11567874,
+            "fidelity": 0.954448,
+            "cost": 0.025,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "optimization_pressure:+0.25",
+          "score": 0.018180546875000012,
+          "metrics": {
+            "novelty": 0.0559659375,
+            "information": 0.0,
+            "propagation": 0.10175624999999999,
+            "fidelity": 0.935,
+            "cost": 0.05,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "optimization_pressure:-0.25",
+          "score": 0.013544437499999996,
+          "metrics": {
+            "novelty": 0.044772750000000014,
+            "information": 0.0,
+            "propagation": 0.08140500000000002,
+            "fidelity": 0.948,
+            "cost": 0.05,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "decouple_debt",
+          "score": 0.0006249999999999993,
+          "metrics": {
+            "novelty": 0.012499999999999999,
+            "information": 0.0,
+            "propagation": 0.0,
+            "fidelity": 1.0,
+            "cost": 0.025,
+            "repetition": 0.0
+          }
+        }
+      ],
+      "rejected": []
+    },
+    {
+      "selected": "optimization_pressure:-0.25",
+      "score": 0.018180546875000012,
+      "metrics": {
+        "novelty": 0.0559659375,
+        "information": 0.0,
+        "propagation": 0.10175624999999999,
+        "fidelity": 0.935,
+        "cost": 0.05,
+        "repetition": 0.0
+      },
+      "affected": [
+        "local_efficiency",
+        "maintenance_load",
+        "optimization_pressure",
+        "technical_debt"
+      ],
+      "trajectory": [
+        {
+          "optimization_pressure": 0.44999999999999996,
+          "local_efficiency": 0.56,
+          "technical_debt": 0.3625,
+          "maintenance_load": 0.2950625,
+          "correctness": 1.0
+        },
+        {
+          "optimization_pressure": 0.44999999999999996,
+          "local_efficiency": 0.43000000000000005,
+          "technical_debt": 0.28125,
+          "maintenance_load": 0.2950625,
+          "correctness": 1.0
+        },
+        {
+          "optimization_pressure": 0.44999999999999996,
+          "local_efficiency": 0.43000000000000005,
+          "technical_debt": 0.28125,
+          "maintenance_load": 0.24753125,
+          "correctness": 1.0
+        },
+        {
+          "optimization_pressure": 0.44999999999999996,
+          "local_efficiency": 0.43000000000000005,
+          "technical_debt": 0.28125,
+          "maintenance_load": 0.24753125,
+          "correctness": 1.0
+        }
+      ],
+      "state": {
+        "optimization_pressure": 0.44999999999999996,
+        "local_efficiency": 0.43000000000000005,
+        "technical_debt": 0.28125,
+        "maintenance_load": 0.24753125,
+        "correctness": 1.0
+      },
+      "frame": {},
+      "uncertainty": {},
+      "edges": [
+        {
+          "source": "optimization_pressure",
+          "target": "local_efficiency",
+          "weight": 0.8
+        },
+        {
+          "source": "optimization_pressure",
+          "target": "technical_debt",
+          "weight": 0.5
+        },
+        {
+          "source": "technical_debt",
+          "target": "maintenance_load",
+          "weight": 0.9
+        }
+      ],
+      "ranked": [
+        {
+          "action": "optimization_pressure:-0.25",
+          "score": 0.018180546875000012,
+          "metrics": {
+            "novelty": 0.0559659375,
+            "information": 0.0,
+            "propagation": 0.10175624999999999,
+            "fidelity": 0.935,
+            "cost": 0.05,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "couple_reduce_debt",
+          "score": -0.0005714427500000032,
+          "metrics": {
+            "novelty": 0.067587489,
+            "information": 0.0,
+            "propagation": 0.11567874000000003,
+            "fidelity": 0.824448,
+            "cost": 0.025,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "optimization_pressure:+0.25",
+          "score": -0.014319453124999989,
+          "metrics": {
+            "novelty": 0.0559659375,
+            "information": 0.0,
+            "propagation": 0.10175624999999999,
+            "fidelity": 0.805,
+            "cost": 0.05,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "decouple_debt",
+          "score": -0.031875,
+          "metrics": {
+            "novelty": 0.012499999999999999,
+            "information": 0.0,
+            "propagation": 0.0,
+            "fidelity": 0.87,
+            "cost": 0.025,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "accelerate",
+          "score": -0.10968334374999998,
+          "metrics": {
+            "novelty": 0.06715912500000003,
+            "information": 0.0,
+            "propagation": 0.12210750000000004,
+            "fidelity": 0.792,
+            "cost": 0.05,
+            "repetition": 0.5
+          }
+        }
+      ],
+      "rejected": []
+    },
+    {
+      "selected": "couple_reduce_debt",
+      "score": 0.0038062971250000122,
+      "metrics": {
+        "novelty": 0.020098448499999998,
+        "information": 0.0,
+        "propagation": 0.11567874000000003,
+        "fidelity": 0.889448,
+        "cost": 0.025,
+        "repetition": 0.0
+      },
+      "affected": [
+        "local_efficiency",
+        "maintenance_load",
+        "optimization_pressure",
+        "technical_debt"
+      ],
+      "trajectory": [
+        {
+          "optimization_pressure": 0.75,
+          "local_efficiency": 0.43000000000000005,
+          "technical_debt": 0.28125,
+          "maintenance_load": 0.24753125,
+          "correctness": 1.0
+        },
+        {
+          "optimization_pressure": 0.75,
+          "local_efficiency": 0.5860000000000001,
+          "technical_debt": 0.37875000000000003,
+          "maintenance_load": 0.24753125,
+          "correctness": 1.0
+        },
+        {
+          "optimization_pressure": 0.75,
+          "local_efficiency": 0.5860000000000001,
+          "technical_debt": 0.33819000000000005,
+          "maintenance_load": 0.30456875000000005,
+          "correctness": 1.0
+        },
+        {
+          "optimization_pressure": 0.75,
+          "local_efficiency": 0.5860000000000001,
+          "technical_debt": 0.33819000000000005,
+          "maintenance_load": 0.28084115000000004,
+          "correctness": 1.0
+        },
+        {
+          "optimization_pressure": 0.75,
+          "local_efficiency": 0.5860000000000001,
+          "technical_debt": 0.33819000000000005,
+          "maintenance_load": 0.28084115000000004,
+          "correctness": 1.0
+        }
+      ],
+      "state": {
+        "optimization_pressure": 0.75,
+        "local_efficiency": 0.5860000000000001,
+        "technical_debt": 0.33819000000000005,
+        "maintenance_load": 0.28084115000000004,
+        "correctness": 1.0
+      },
+      "frame": {},
+      "uncertainty": {},
+      "edges": [
+        {
+          "source": "optimization_pressure",
+          "target": "local_efficiency",
+          "weight": 0.8
+        },
+        {
+          "source": "optimization_pressure",
+          "target": "technical_debt",
+          "weight": 0.5
+        },
+        {
+          "source": "technical_debt",
+          "target": "maintenance_load",
+          "weight": 0.9
+        },
+        {
+          "source": "local_efficiency",
+          "target": "technical_debt",
+          "weight": -0.4
+        }
+      ],
+      "ranked": [
+        {
+          "action": "couple_reduce_debt",
+          "score": 0.0038062971250000122,
+          "metrics": {
+            "novelty": 0.020098448499999998,
+            "information": 0.0,
+            "propagation": 0.11567874000000003,
+            "fidelity": 0.889448,
+            "cost": 0.025,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "optimization_pressure:+0.25",
+          "score": -0.012060937500000004,
+          "metrics": {
+            "novelty": 0.0,
+            "information": 0.0,
+            "propagation": 0.10175624999999999,
+            "fidelity": 0.87,
+            "cost": 0.05,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "decouple_debt",
+          "score": -0.015624999999999988,
+          "metrics": {
+            "novelty": 0.012499999999999999,
+            "information": 0.0,
+            "propagation": 0.0,
+            "fidelity": 0.935,
+            "cost": 0.025,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "optimization_pressure:-0.25",
+          "score": -0.07956093750000001,
+          "metrics": {
+            "novelty": 1.2212453270876724e-17,
+            "information": 0.0,
+            "propagation": 0.10175624999999999,
+            "fidelity": 1.0,
+            "cost": 0.05,
+            "repetition": 0.5
+          }
+        },
+        {
+          "action": "accelerate",
+          "score": -0.088880390625,
+          "metrics": {
+            "novelty": 0.0559659375,
+            "information": 0.0,
+            "propagation": 0.20351249999999999,
+            "fidelity": 0.805,
+            "cost": 0.05,
+            "repetition": 0.5
+          }
+        }
+      ],
+      "rejected": []
+    }
+  ]
+}

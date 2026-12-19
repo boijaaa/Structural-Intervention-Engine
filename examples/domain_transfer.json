@@ -1,0 +1,6 @@
+{
+  "state": {"values":{"optimization_pressure":0.2,"local_efficiency":0.3,"technical_debt":0.2,"maintenance_load":0.2,"correctness":1.0},
+    "edges":[{"source":"optimization_pressure","target":"local_efficiency","weight":0.8},{"source":"optimization_pressure","target":"technical_debt","weight":0.5},{"source":"technical_debt","target":"maintenance_load","weight":0.9}]},
+  "model":{"locked":["correctness"],"manipulable":["optimization_pressure"],"protected":{"technical_debt":0.8}},
+  "actions":[{"name":"accelerate","deltas":{"optimization_pressure":0.5},"cost":0.05},{"name":"decouple_debt","disconnect":[["optimization_pressure","technical_debt"]],"cost":0.025},{"name":"couple_reduce_debt","connect":[{"source":"local_efficiency","target":"technical_debt","weight":-0.4}],"deltas":{"optimization_pressure":0.3},"cost":0.025}]
+}

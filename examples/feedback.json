@@ -1,0 +1,21 @@
+{
+  "state": {
+    "values": {"positive_signal": 0.25, "negative_signal": 0.25, "approval_motivation": 0.3, "recovery_motivation": 0.3, "investigation": 0.3, "workload": 0.2, "commitment": 0.9},
+    "edges": [
+      {"source":"positive_signal","target":"approval_motivation","weight":0.9},
+      {"source":"negative_signal","target":"recovery_motivation","weight":0.9},
+      {"source":"approval_motivation","target":"investigation","weight":0.9},
+      {"source":"recovery_motivation","target":"investigation","weight":0.9},
+      {"source":"investigation","target":"workload","weight":0.9},
+      {"source":"workload","target":"negative_signal","weight":0.35}
+    ],
+    "uncertainty":{"investigation":0.8}
+  },
+  "model":{"locked":["commitment"],"manipulable":["positive_signal","negative_signal"],"protected":{"commitment":1},"horizon":8,"damping":0.8},
+  "actions":[
+    {"name":"praise", "deltas":{"positive_signal":0.4},"cost":0.04},
+    {"name":"rejection", "deltas":{"negative_signal":0.4},"cost":0.04},
+    {"name":"observe_investigation", "observe":{"investigation":0.5},"cost":0.02},
+    {"name":"reframe_workload", "reframe":{"workload":0.2},"cost":0.02}
+  ]
+}

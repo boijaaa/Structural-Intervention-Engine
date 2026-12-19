@@ -1,0 +1,754 @@
+{
+  "stop_reason": "budget_exhausted",
+  "steps": 3,
+  "state": {
+    "positive_signal": 0.4,
+    "negative_signal": 0.7134874146770124,
+    "approval_motivation": 0.40800000000000003,
+    "recovery_motivation": 0.6293857382399999,
+    "investigation": 0.6149177315327999,
+    "workload": 0.4267407667036159,
+    "commitment": 0.9
+  },
+  "trace": [
+    {
+      "selected": "praise",
+      "score": 0.060114910630852336,
+      "metrics": {
+        "novelty": 0.09100180863733881,
+        "information": 0.0,
+        "propagation": 0.16545783388607055,
+        "fidelity": 1.0,
+        "cost": 0.04,
+        "repetition": 0.0
+      },
+      "affected": [
+        "approval_motivation",
+        "investigation",
+        "negative_signal",
+        "positive_signal",
+        "recovery_motivation",
+        "workload"
+      ],
+      "trajectory": [
+        {
+          "positive_signal": 0.65,
+          "negative_signal": 0.25,
+          "approval_motivation": 0.3,
+          "recovery_motivation": 0.3,
+          "investigation": 0.3,
+          "workload": 0.2,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.65,
+          "negative_signal": 0.25,
+          "approval_motivation": 0.5880000000000001,
+          "recovery_motivation": 0.3,
+          "investigation": 0.3,
+          "workload": 0.2,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.65,
+          "negative_signal": 0.25,
+          "approval_motivation": 0.5880000000000001,
+          "recovery_motivation": 0.3,
+          "investigation": 0.50736,
+          "workload": 0.2,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.65,
+          "negative_signal": 0.25,
+          "approval_motivation": 0.5880000000000001,
+          "recovery_motivation": 0.3,
+          "investigation": 0.50736,
+          "workload": 0.34929920000000003,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.65,
+          "negative_signal": 0.291803776,
+          "approval_motivation": 0.5880000000000001,
+          "recovery_motivation": 0.3,
+          "investigation": 0.50736,
+          "workload": 0.34929920000000003,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.65,
+          "negative_signal": 0.291803776,
+          "approval_motivation": 0.5880000000000001,
+          "recovery_motivation": 0.33009871872,
+          "investigation": 0.50736,
+          "workload": 0.34929920000000003,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.65,
+          "negative_signal": 0.291803776,
+          "approval_motivation": 0.5880000000000001,
+          "recovery_motivation": 0.33009871872,
+          "investigation": 0.5290310774784001,
+          "workload": 0.34929920000000003,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.65,
+          "negative_signal": 0.291803776,
+          "approval_motivation": 0.5880000000000001,
+          "recovery_motivation": 0.33009871872,
+          "investigation": 0.5290310774784001,
+          "workload": 0.36490237578444806,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.65,
+          "negative_signal": 0.29617266521964547,
+          "approval_motivation": 0.5880000000000001,
+          "recovery_motivation": 0.33009871872,
+          "investigation": 0.5290310774784001,
+          "workload": 0.36490237578444806,
+          "commitment": 0.9
+        }
+      ],
+      "state": {
+        "positive_signal": 0.65,
+        "negative_signal": 0.29617266521964547,
+        "approval_motivation": 0.5880000000000001,
+        "recovery_motivation": 0.33009871872,
+        "investigation": 0.5290310774784001,
+        "workload": 0.36490237578444806,
+        "commitment": 0.9
+      },
+      "frame": {},
+      "uncertainty": {
+        "investigation": 0.8
+      },
+      "edges": [
+        {
+          "source": "positive_signal",
+          "target": "approval_motivation",
+          "weight": 0.9
+        },
+        {
+          "source": "negative_signal",
+          "target": "recovery_motivation",
+          "weight": 0.9
+        },
+        {
+          "source": "approval_motivation",
+          "target": "investigation",
+          "weight": 0.9
+        },
+        {
+          "source": "recovery_motivation",
+          "target": "investigation",
+          "weight": 0.9
+        },
+        {
+          "source": "investigation",
+          "target": "workload",
+          "weight": 0.9
+        },
+        {
+          "source": "workload",
+          "target": "negative_signal",
+          "weight": 0.35
+        }
+      ],
+      "ranked": [
+        {
+          "action": "praise",
+          "score": 0.060114910630852336,
+          "metrics": {
+            "novelty": 0.09100180863733881,
+            "information": 0.0,
+            "propagation": 0.16545783388607055,
+            "fidelity": 1.0,
+            "cost": 0.04,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "rejection",
+          "score": 0.06011491063085231,
+          "metrics": {
+            "novelty": 0.09100180863733877,
+            "information": 0.0,
+            "propagation": 0.16545783388607047,
+            "fidelity": 1.0,
+            "cost": 0.04,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "negative_signal:+0.25",
+          "score": 0.0350718191442827,
+          "metrics": {
+            "novelty": 0.05687613039833674,
+            "information": 0.0,
+            "propagation": 0.10341114617879407,
+            "fidelity": 1.0,
+            "cost": 0.05,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "positive_signal:-0.25",
+          "score": 0.0350718191442827,
+          "metrics": {
+            "novelty": 0.05687613039833675,
+            "information": 0.0,
+            "propagation": 0.10341114617879409,
+            "fidelity": 1.0,
+            "cost": 0.05,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "positive_signal:+0.25",
+          "score": 0.03507181914428269,
+          "metrics": {
+            "novelty": 0.05687613039833672,
+            "information": 0.0,
+            "propagation": 0.10341114617879403,
+            "fidelity": 1.0,
+            "cost": 0.05,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "negative_signal:-0.25",
+          "score": 0.031143342857142858,
+          "metrics": {
+            "novelty": 0.051300228571428574,
+            "information": 0.0,
+            "propagation": 0.09327314285714286,
+            "fidelity": 1.0,
+            "cost": 0.05,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "observe_investigation",
+          "score": 0.01139285714285714,
+          "metrics": {
+            "novelty": 0.010714285714285713,
+            "information": 0.07142857142857142,
+            "propagation": 0.0,
+            "fidelity": 1.0,
+            "cost": 0.02,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "reframe_workload",
+          "score": 0.002285714285714286,
+          "metrics": {
+            "novelty": 0.017142857142857144,
+            "information": 0.0,
+            "propagation": 0.0,
+            "fidelity": 1.0,
+            "cost": 0.02,
+            "repetition": 0.0
+          }
+        }
+      ],
+      "rejected": []
+    },
+    {
+      "selected": "rejection",
+      "score": 0.060114910630852295,
+      "metrics": {
+        "novelty": 0.09100180863733875,
+        "information": 0.0,
+        "propagation": 0.16545783388607044,
+        "fidelity": 1.0,
+        "cost": 0.04,
+        "repetition": 0.0
+      },
+      "affected": [
+        "investigation",
+        "negative_signal",
+        "recovery_motivation",
+        "workload"
+      ],
+      "trajectory": [
+        {
+          "positive_signal": 0.65,
+          "negative_signal": 0.6961726652196455,
+          "approval_motivation": 0.5880000000000001,
+          "recovery_motivation": 0.33009871872,
+          "investigation": 0.5290310774784001,
+          "workload": 0.36490237578444806,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.65,
+          "negative_signal": 0.6961726652196455,
+          "approval_motivation": 0.5880000000000001,
+          "recovery_motivation": 0.61809871872,
+          "investigation": 0.5290310774784001,
+          "workload": 0.36490237578444806,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.65,
+          "negative_signal": 0.6961726652196455,
+          "approval_motivation": 0.5880000000000001,
+          "recovery_motivation": 0.61809871872,
+          "investigation": 0.7363910774784,
+          "workload": 0.36490237578444806,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.65,
+          "negative_signal": 0.6961726652196455,
+          "approval_motivation": 0.5880000000000001,
+          "recovery_motivation": 0.61809871872,
+          "investigation": 0.7363910774784,
+          "workload": 0.514201575784448,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.65,
+          "negative_signal": 0.7379764412196455,
+          "approval_motivation": 0.5880000000000001,
+          "recovery_motivation": 0.61809871872,
+          "investigation": 0.7363910774784,
+          "workload": 0.514201575784448,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.65,
+          "negative_signal": 0.7379764412196455,
+          "approval_motivation": 0.5880000000000001,
+          "recovery_motivation": 0.6481974374399999,
+          "investigation": 0.7363910774784,
+          "workload": 0.514201575784448,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.65,
+          "negative_signal": 0.7379764412196455,
+          "approval_motivation": 0.5880000000000001,
+          "recovery_motivation": 0.6481974374399999,
+          "investigation": 0.7580621549568,
+          "workload": 0.514201575784448,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.65,
+          "negative_signal": 0.7379764412196455,
+          "approval_motivation": 0.5880000000000001,
+          "recovery_motivation": 0.6481974374399999,
+          "investigation": 0.7580621549568,
+          "workload": 0.529804751568896,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.65,
+          "negative_signal": 0.7423453304392909,
+          "approval_motivation": 0.5880000000000001,
+          "recovery_motivation": 0.6481974374399999,
+          "investigation": 0.7580621549568,
+          "workload": 0.529804751568896,
+          "commitment": 0.9
+        }
+      ],
+      "state": {
+        "positive_signal": 0.65,
+        "negative_signal": 0.7423453304392909,
+        "approval_motivation": 0.5880000000000001,
+        "recovery_motivation": 0.6481974374399999,
+        "investigation": 0.7580621549568,
+        "workload": 0.529804751568896,
+        "commitment": 0.9
+      },
+      "frame": {},
+      "uncertainty": {
+        "investigation": 0.8
+      },
+      "edges": [
+        {
+          "source": "positive_signal",
+          "target": "approval_motivation",
+          "weight": 0.9
+        },
+        {
+          "source": "negative_signal",
+          "target": "recovery_motivation",
+          "weight": 0.9
+        },
+        {
+          "source": "approval_motivation",
+          "target": "investigation",
+          "weight": 0.9
+        },
+        {
+          "source": "recovery_motivation",
+          "target": "investigation",
+          "weight": 0.9
+        },
+        {
+          "source": "investigation",
+          "target": "workload",
+          "weight": 0.9
+        },
+        {
+          "source": "workload",
+          "target": "negative_signal",
+          "weight": 0.35
+        }
+      ],
+      "ranked": [
+        {
+          "action": "rejection",
+          "score": 0.060114910630852295,
+          "metrics": {
+            "novelty": 0.09100180863733875,
+            "information": 0.0,
+            "propagation": 0.16545783388607044,
+            "fidelity": 1.0,
+            "cost": 0.04,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "negative_signal:+0.25",
+          "score": 0.0350718191442827,
+          "metrics": {
+            "novelty": 0.05687613039833675,
+            "information": 0.0,
+            "propagation": 0.10341114617879409,
+            "fidelity": 1.0,
+            "cost": 0.05,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "negative_signal:-0.25",
+          "score": 0.0350718191442827,
+          "metrics": {
+            "novelty": 0.05687613039833675,
+            "information": 0.0,
+            "propagation": 0.10341114617879409,
+            "fidelity": 1.0,
+            "cost": 0.05,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "positive_signal:+0.25",
+          "score": 0.0350718191442827,
+          "metrics": {
+            "novelty": 0.05687613039833675,
+            "information": 0.0,
+            "propagation": 0.10341114617879409,
+            "fidelity": 1.0,
+            "cost": 0.05,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "positive_signal:-0.25",
+          "score": 0.029384206104449032,
+          "metrics": {
+            "novelty": 0.03412567823900205,
+            "information": 0.0,
+            "propagation": 0.1034111461787941,
+            "fidelity": 1.0,
+            "cost": 0.05,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "observe_investigation",
+          "score": 0.01139285714285714,
+          "metrics": {
+            "novelty": 0.010714285714285713,
+            "information": 0.07142857142857142,
+            "propagation": 0.0,
+            "fidelity": 1.0,
+            "cost": 0.02,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "reframe_workload",
+          "score": 0.002285714285714286,
+          "metrics": {
+            "novelty": 0.017142857142857144,
+            "information": 0.0,
+            "propagation": 0.0,
+            "fidelity": 1.0,
+            "cost": 0.02,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "praise",
+          "score": -0.04789945319800422,
+          "metrics": {
+            "novelty": 0.07962658255767144,
+            "information": 0.0,
+            "propagation": 0.1447756046503117,
+            "fidelity": 1.0,
+            "cost": 0.04,
+            "repetition": 0.5
+          }
+        }
+      ],
+      "rejected": []
+    },
+    {
+      "selected": "positive_signal:-0.25",
+      "score": 0.035071819144282715,
+      "metrics": {
+        "novelty": 0.056876130398336756,
+        "information": 0.0,
+        "propagation": 0.1034111461787941,
+        "fidelity": 1.0,
+        "cost": 0.05,
+        "repetition": 0.0
+      },
+      "affected": [
+        "approval_motivation",
+        "investigation",
+        "negative_signal",
+        "positive_signal",
+        "recovery_motivation",
+        "workload"
+      ],
+      "trajectory": [
+        {
+          "positive_signal": 0.4,
+          "negative_signal": 0.7423453304392909,
+          "approval_motivation": 0.5880000000000001,
+          "recovery_motivation": 0.6481974374399999,
+          "investigation": 0.7580621549568,
+          "workload": 0.529804751568896,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.4,
+          "negative_signal": 0.7423453304392909,
+          "approval_motivation": 0.40800000000000003,
+          "recovery_motivation": 0.6481974374399999,
+          "investigation": 0.7580621549568,
+          "workload": 0.529804751568896,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.4,
+          "negative_signal": 0.7423453304392909,
+          "approval_motivation": 0.40800000000000003,
+          "recovery_motivation": 0.6481974374399999,
+          "investigation": 0.6284621549567999,
+          "workload": 0.529804751568896,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.4,
+          "negative_signal": 0.7423453304392909,
+          "approval_motivation": 0.40800000000000003,
+          "recovery_motivation": 0.6481974374399999,
+          "investigation": 0.6284621549567999,
+          "workload": 0.4364927515688959,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.4,
+          "negative_signal": 0.7162179704392908,
+          "approval_motivation": 0.40800000000000003,
+          "recovery_motivation": 0.6481974374399999,
+          "investigation": 0.6284621549567999,
+          "workload": 0.4364927515688959,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.4,
+          "negative_signal": 0.7162179704392908,
+          "approval_motivation": 0.40800000000000003,
+          "recovery_motivation": 0.6293857382399999,
+          "investigation": 0.6284621549567999,
+          "workload": 0.4364927515688959,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.4,
+          "negative_signal": 0.7162179704392908,
+          "approval_motivation": 0.40800000000000003,
+          "recovery_motivation": 0.6293857382399999,
+          "investigation": 0.6149177315327999,
+          "workload": 0.4364927515688959,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.4,
+          "negative_signal": 0.7162179704392908,
+          "approval_motivation": 0.40800000000000003,
+          "recovery_motivation": 0.6293857382399999,
+          "investigation": 0.6149177315327999,
+          "workload": 0.4267407667036159,
+          "commitment": 0.9
+        },
+        {
+          "positive_signal": 0.4,
+          "negative_signal": 0.7134874146770124,
+          "approval_motivation": 0.40800000000000003,
+          "recovery_motivation": 0.6293857382399999,
+          "investigation": 0.6149177315327999,
+          "workload": 0.4267407667036159,
+          "commitment": 0.9
+        }
+      ],
+      "state": {
+        "positive_signal": 0.4,
+        "negative_signal": 0.7134874146770124,
+        "approval_motivation": 0.40800000000000003,
+        "recovery_motivation": 0.6293857382399999,
+        "investigation": 0.6149177315327999,
+        "workload": 0.4267407667036159,
+        "commitment": 0.9
+      },
+      "frame": {},
+      "uncertainty": {
+        "investigation": 0.8
+      },
+      "edges": [
+        {
+          "source": "positive_signal",
+          "target": "approval_motivation",
+          "weight": 0.9
+        },
+        {
+          "source": "negative_signal",
+          "target": "recovery_motivation",
+          "weight": 0.9
+        },
+        {
+          "source": "approval_motivation",
+          "target": "investigation",
+          "weight": 0.9
+        },
+        {
+          "source": "recovery_motivation",
+          "target": "investigation",
+          "weight": 0.9
+        },
+        {
+          "source": "investigation",
+          "target": "workload",
+          "weight": 0.9
+        },
+        {
+          "source": "workload",
+          "target": "negative_signal",
+          "weight": 0.35
+        }
+      ],
+      "ranked": [
+        {
+          "action": "positive_signal:-0.25",
+          "score": 0.035071819144282715,
+          "metrics": {
+            "novelty": 0.056876130398336756,
+            "information": 0.0,
+            "propagation": 0.1034111461787941,
+            "fidelity": 1.0,
+            "cost": 0.05,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "positive_signal:+0.25",
+          "score": 0.0350718191442827,
+          "metrics": {
+            "novelty": 0.05687613039833675,
+            "information": 0.0,
+            "propagation": 0.10341114617879409,
+            "fidelity": 1.0,
+            "cost": 0.05,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "negative_signal:+0.25",
+          "score": 0.03225000424270624,
+          "metrics": {
+            "novelty": 0.05287097376384113,
+            "information": 0.0,
+            "propagation": 0.09612904320698387,
+            "fidelity": 1.0,
+            "cost": 0.05,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "negative_signal:-0.25",
+          "score": 0.02938420610444902,
+          "metrics": {
+            "novelty": 0.034125678239002,
+            "information": 0.0,
+            "propagation": 0.10341114617879409,
+            "fidelity": 1.0,
+            "cost": 0.05,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "observe_investigation",
+          "score": 0.01139285714285714,
+          "metrics": {
+            "novelty": 0.010714285714285713,
+            "information": 0.07142857142857142,
+            "propagation": 0.0,
+            "fidelity": 1.0,
+            "cost": 0.02,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "reframe_workload",
+          "score": 0.002285714285714286,
+          "metrics": {
+            "novelty": 0.017142857142857144,
+            "information": 0.0,
+            "propagation": 0.0,
+            "fidelity": 1.0,
+            "cost": 0.02,
+            "repetition": 0.0
+          }
+        },
+        {
+          "action": "praise",
+          "score": -0.04789945319800422,
+          "metrics": {
+            "novelty": 0.07962658255767144,
+            "information": 0.0,
+            "propagation": 0.1447756046503117,
+            "fidelity": 1.0,
+            "cost": 0.04,
+            "repetition": 0.5
+          }
+        },
+        {
+          "action": "rejection",
+          "score": -0.06674999575729376,
+          "metrics": {
+            "novelty": 0.052870973763841124,
+            "information": 0.0,
+            "propagation": 0.09612904320698386,
+            "fidelity": 1.0,
+            "cost": 0.04,
+            "repetition": 0.5
+          }
+        }
+      ],
+      "rejected": []
+    }
+  ]
+}
