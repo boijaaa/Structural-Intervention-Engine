@@ -1,0 +1,1608 @@
+{
+  "format": "sie-beats/0.1",
+  "title": "仕掛ける側と仕掛けられる側:40段階の指示の符号化(候補)",
+  "about": "物語のプロット(2〜39番と0番)を、SIE研究の次段階1「事前状態・選択介入・期待結果・実際の生成結果」の形に人手で符号化した候補。人物はaとb、組織はorgと書き、誰が誰に仕掛けているかは番号ごとに operations で持つ(指定のない番号は default_operations)。数値と分類はすべてClaudeの読みで、どの番号も未レビュー。原文・引用・作品名は含めない。引用は非公開の照合用ファイルにあり、--evidence で読み込める。",
+  "scale_note": "変数は0〜max(既定10)の整数。+1は本文に一段の変化がはっきり書かれているとき、+2以上は強い言葉や大きな発見のとき。事前状態は初期値に actual を順に足して出す(replay)。1番がないので、初期値は2番の直前の推定。",
+  "generated_note": "generated は「実際の生成結果」(AIが書いた本文に対する結果)の欄。本文がまだないので、すべて null。",
+  "coded_by": "Claude (claude-opus-5-5), 2026-12-20",
+  "source": "プロットの2〜39番と、あとから追加された0番。0番は39番の後に置いた。",
+  "actors": {
+    "a": "a",
+    "b": "b",
+    "org": "組織",
+    "external": "外部"
+  },
+  "role_names": {
+    "operator": "仕掛ける側",
+    "mark": "仕掛けられる側"
+  },
+  "default_operations": [
+    {
+      "operator": "a",
+      "marks": [
+        "b"
+      ]
+    }
+  ],
+  "variables": {
+    "a.stage": {
+      "label": "aの作戦段階",
+      "agent": "a",
+      "max": 4,
+      "initial": 0,
+      "levels": [
+        "職務上だけ",
+        "私的な食事",
+        "デートとキス",
+        "一夜の誘い・相手の家",
+        "関係を持つ"
+      ]
+    },
+    "a.burden": {
+      "label": "aの負担",
+      "agent": "a",
+      "initial": 0
+    },
+    "a.irritation": {
+      "label": "aの苛立ち",
+      "agent": "a",
+      "initial": 0
+    },
+    "a.sincerity": {
+      "label": "aのひび(本気の漏れ)",
+      "agent": "a",
+      "initial": 0
+    },
+    "a.knows_investigation": {
+      "label": "aが把握しているbの調査",
+      "agent": "a",
+      "initial": 2
+    },
+    "a.knows_side_op": {
+      "label": "aが把握している別件",
+      "agent": "a",
+      "initial": 0
+    },
+    "a.reads_readiness": {
+      "label": "aが見積もるbの覚悟",
+      "agent": "a",
+      "initial": 0
+    },
+    "b.expectation": {
+      "label": "bの期待",
+      "agent": "b",
+      "initial": 1
+    },
+    "b.readiness": {
+      "label": "bの覚悟(関係を進める気)",
+      "agent": "b",
+      "initial": 0
+    },
+    "b.lack": {
+      "label": "bの不足",
+      "agent": "b",
+      "initial": 0
+    },
+    "b.investigation": {
+      "label": "bの調査",
+      "agent": "b",
+      "initial": 2
+    },
+    "b.imitation": {
+      "label": "bの模倣(aの読み方)",
+      "agent": "b",
+      "initial": 0
+    },
+    "b.reads_sincerity": {
+      "label": "bが思うaの本気",
+      "agent": "b",
+      "initial": 0
+    },
+    "b.trust_org": {
+      "label": "bの組織への信頼",
+      "agent": "b",
+      "initial": 7
+    },
+    "b.report": {
+      "label": "bの報告書",
+      "agent": "b",
+      "max": 4,
+      "initial": 0,
+      "levels": [
+        "なし",
+        "報告すべき情報がある",
+        "書きかけで未提出",
+        "扱いを迷っている",
+        "提出した"
+      ]
+    },
+    "org.side_op": {
+      "label": "組織の別件(秘密裏に継続)",
+      "agent": "org",
+      "initial": 7,
+      "note": "36番で判明する真の値。最初から続いていたものとして固定する"
+    }
+  },
+  "locked": [
+    "org.side_op"
+  ],
+  "pairs": [
+    {
+      "id": "sincerity",
+      "label": "本気度",
+      "belief": "b.reads_sincerity",
+      "truth": "a.sincerity",
+      "note": "bが思うaの本気 − aの本気"
+    },
+    {
+      "id": "readiness",
+      "label": "覚悟",
+      "belief": "a.reads_readiness",
+      "truth": "b.readiness",
+      "note": "aが見積もる覚悟 − bの覚悟"
+    },
+    {
+      "id": "investigation",
+      "label": "調査",
+      "belief": "a.knows_investigation",
+      "truth": "b.investigation",
+      "note": "aの把握 − bの実際の調査"
+    },
+    {
+      "id": "side_op",
+      "label": "別件",
+      "belief": "a.knows_side_op",
+      "truth": "org.side_op",
+      "note": "aの把握 − 実際の別件"
+    }
+  ],
+  "rules": {
+    "1": {
+      "name": "出会い",
+      "text": "会うたびに、仕掛ける側は演じ、仕掛けられる側は本気で受け取る"
+    },
+    "2": {
+      "name": "分離",
+      "text": "別れたあと、仕掛ける側は仕事に戻り、仕掛けられる側は一人で思い返す"
+    },
+    "3": {
+      "name": "昇華",
+      "text": "仕掛けられる側の期待も不足も、仕事に変わる(8番は承認、13番は落胆)"
+    },
+    "4": {
+      "name": "結合",
+      "text": "仕掛けられる側の仕事が、仕掛ける側の負担と苛立ちを上げる"
+    },
+    "5": {
+      "name": "強化",
+      "text": "作戦が外れると苛立ちが上がり、苛立ちが上がると、仕掛ける側は作戦を一段私的に、強引にする"
+    },
+    "6": {
+      "name": "ひび",
+      "text": "親密さが山になるところで、仕掛ける側の本気が少し漏れるが、行動はまだ変わらない"
+    },
+    "7": {
+      "name": "割り込み",
+      "text": "場面の切り替えは、外からの連絡で起こす"
+    },
+    "8": {
+      "name": "反転",
+      "text": "外からの情報で、作戦の前提が無意味だったと分かる"
+    },
+    "9": {
+      "name": "模倣",
+      "text": "ループを回すほど、仕掛けられる側が仕掛ける側の読み方を身につける"
+    }
+  },
+  "edges": [
+    {
+      "source": "a.stage",
+      "target": "b.expectation",
+      "weight": 0.5,
+      "rule": 1,
+      "note": "近づくほど期待する"
+    },
+    {
+      "source": "a.stage",
+      "target": "b.reads_sincerity",
+      "weight": 0.5,
+      "rule": 1,
+      "note": "演技を本気と受け取る"
+    },
+    {
+      "source": "b.expectation",
+      "target": "b.investigation",
+      "weight": 0.3,
+      "rule": 3,
+      "note": "認められたくて調べる(8)"
+    },
+    {
+      "source": "b.lack",
+      "target": "b.investigation",
+      "weight": 0.6,
+      "rule": 3,
+      "note": "落胆を仕事にぶつける(13・27・30)"
+    },
+    {
+      "source": "b.investigation",
+      "target": "a.knows_investigation",
+      "weight": 0.3,
+      "rule": 4,
+      "note": "定期的な報告から少しずつ漏れる"
+    },
+    {
+      "source": "a.knows_investigation",
+      "target": "a.burden",
+      "weight": 0.6,
+      "rule": 4,
+      "note": "把握した調査が仕事を増やす(10〜12)"
+    },
+    {
+      "source": "a.burden",
+      "target": "a.irritation",
+      "weight": 0.5,
+      "rule": 4,
+      "note": "負担が苛立ちになる(12)"
+    },
+    {
+      "source": "a.irritation",
+      "target": "a.stage",
+      "weight": 0.3,
+      "rule": 5,
+      "note": "苛立つと作戦を一段上げる(15・24・33)"
+    },
+    {
+      "source": "a.stage",
+      "target": "a.sincerity",
+      "weight": 0.2,
+      "rule": 6,
+      "note": "親密さの山でひびが入る(6・17・35)"
+    },
+    {
+      "source": "a.knows_side_op",
+      "target": "a.irritation",
+      "weight": 0.5,
+      "rule": 8,
+      "note": "前提が無意味だと知って腹立たしい(37)"
+    },
+    {
+      "source": "b.lack",
+      "target": "b.imitation",
+      "weight": 0.3,
+      "rule": 9,
+      "note": "傷つくたびに平静を装う(12・14・37)"
+    },
+    {
+      "source": "b.imitation",
+      "target": "b.trust_org",
+      "weight": -0.2,
+      "rule": 9,
+      "note": "裏を読む癖が組織への信頼を削る(0)"
+    },
+    {
+      "source": "b.investigation",
+      "target": "b.report",
+      "weight": 0.3,
+      "note": "調べた分だけ報告書が進む(13・29)"
+    },
+    {
+      "source": "b.reads_sincerity",
+      "target": "b.report",
+      "weight": -0.2,
+      "note": "aとの関係が提出を止めているかもしれない(29番、aの推測)"
+    }
+  ],
+  "actions": {
+    "a.warm": {
+      "label": "優しくする・褒める",
+      "actor": "a",
+      "changes": {
+        "b.expectation": 1,
+        "b.reads_sincerity": 1
+      }
+    },
+    "a.cold": {
+      "label": "冷たくする・不備を責める",
+      "actor": "a",
+      "changes": {
+        "b.lack": 2,
+        "b.expectation": -1
+      }
+    },
+    "a.probe": {
+      "label": "それとなく探る",
+      "actor": "a",
+      "changes": {
+        "a.knows_investigation": 1
+      }
+    },
+    "a.private_meal": {
+      "label": "私的な食事に誘う",
+      "actor": "a",
+      "changes": {
+        "a.stage": 1,
+        "b.expectation": 1
+      }
+    },
+    "a.kiss": {
+      "label": "キスする",
+      "actor": "a",
+      "changes": {
+        "b.expectation": 1,
+        "b.reads_sincerity": 1,
+        "a.sincerity": 1
+      }
+    },
+    "a.date": {
+      "label": "デートに誘う",
+      "actor": "a",
+      "changes": {
+        "b.expectation": 1,
+        "b.lack": -1
+      }
+    },
+    "a.overnight": {
+      "label": "一夜に誘う",
+      "actor": "a",
+      "changes": {
+        "a.stage": 1,
+        "a.reads_readiness": 1
+      }
+    },
+    "a.home_visit": {
+      "label": "相手の家を訪ねる",
+      "actor": "a",
+      "changes": {
+        "a.stage": 1
+      }
+    },
+    "a.surprise_visit": {
+      "label": "予告なしに訪ねる",
+      "actor": "a",
+      "changes": {
+        "b.expectation": 1
+      }
+    },
+    "a.search_documents": {
+      "label": "書類を見る",
+      "actor": "a",
+      "changes": {
+        "a.knows_investigation": 3
+      }
+    },
+    "a.withhold": {
+      "label": "期待に応えず帰る",
+      "actor": "a",
+      "changes": {
+        "b.lack": 2,
+        "b.expectation": -1
+      }
+    },
+    "a.escalate": {
+      "label": "作戦を一段上げると決める",
+      "actor": "a",
+      "changes": {
+        "a.burden": 1
+      }
+    },
+    "a.consummate": {
+      "label": "関係を持つ",
+      "actor": "a",
+      "changes": {
+        "a.stage": 1,
+        "a.sincerity": 1,
+        "b.readiness": 2,
+        "b.reads_sincerity": 1
+      }
+    },
+    "a.reveal": {
+      "label": "裏側を明かして信頼を求める",
+      "actor": "a",
+      "changes": {
+        "b.trust_org": -2
+      }
+    },
+    "b.signal": {
+      "label": "期待が服や持ち物に出る",
+      "actor": "b",
+      "changes": {
+        "a.reads_readiness": 1
+      }
+    },
+    "b.compose": {
+      "label": "平静を装う",
+      "actor": "b",
+      "changes": {
+        "b.imitation": 1,
+        "a.irritation": 1
+      }
+    },
+    "b.stay": {
+      "label": "一緒にいたいと言う",
+      "actor": "b",
+      "changes": {
+        "b.readiness": 1,
+        "a.reads_readiness": 2
+      }
+    },
+    "b.go_home": {
+      "label": "帰ると言う",
+      "actor": "b",
+      "changes": {
+        "a.irritation": 1,
+        "a.reads_readiness": -2
+      }
+    },
+    "b.withhold_info": {
+      "label": "仕事のことは答えない",
+      "actor": "b",
+      "changes": {
+        "a.burden": 1
+      }
+    },
+    "b.consider_report": {
+      "label": "報告書を手に取る",
+      "actor": "b",
+      "changes": {
+        "b.report": 1
+      }
+    },
+    "ext.emergency_call": {
+      "label": "緊急の連絡",
+      "actor": "external",
+      "changes": {
+        "a.stage": -1
+      }
+    },
+    "ext.subordinate_report": {
+      "label": "内部からの報告",
+      "actor": "external",
+      "changes": {
+        "a.knows_side_op": 7
+      }
+    }
+  },
+  "sie": {
+    "damping": 0.65,
+    "horizon": 5
+  },
+  "beats": [
+    {
+      "id": "2",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.warm"
+      },
+      "rules": [
+        1
+      ],
+      "expected": {
+        "b.expectation": 1
+      },
+      "expected_basis": "implied",
+      "actual": {
+        "b.expectation": 1
+      },
+      "readings": [
+        {
+          "by": "a",
+          "of": "b.expectation",
+          "judgment": "accurate"
+        }
+      ],
+      "pov": [
+        "b",
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "3",
+      "kind": "intervention",
+      "choice": {
+        "actor": "b",
+        "action": "b.signal"
+      },
+      "actual": {
+        "b.expectation": 1
+      },
+      "pov": [
+        "b"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "4",
+      "kind": "consequence",
+      "choice": null,
+      "rules": [
+        1
+      ],
+      "actual": {},
+      "readings": [
+        {
+          "by": "a",
+          "of": "b.expectation",
+          "judgment": "accurate"
+        }
+      ],
+      "pov": [
+        "b",
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "5",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.private_meal"
+      },
+      "rules": [
+        1
+      ],
+      "expected": {
+        "b.expectation": 1
+      },
+      "expected_basis": "implied",
+      "actual": {
+        "a.stage": 1,
+        "b.expectation": 1
+      },
+      "pov": [
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "6",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.kiss"
+      },
+      "rules": [
+        1,
+        6
+      ],
+      "expected": {
+        "b.expectation": 1
+      },
+      "expected_basis": "implied",
+      "actual": {
+        "b.expectation": 1,
+        "b.reads_sincerity": 2,
+        "a.sincerity": 1
+      },
+      "readings": [
+        {
+          "by": "a",
+          "of": "b.expectation",
+          "judgment": "accurate"
+        }
+      ],
+      "pov": [
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "7",
+      "kind": "consequence",
+      "choice": null,
+      "rules": [
+        2
+      ],
+      "actual": {},
+      "pov": [
+        "b",
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "8",
+      "kind": "consequence",
+      "choice": null,
+      "rules": [
+        3
+      ],
+      "actual": {
+        "b.investigation": 2
+      },
+      "pov": [
+        "b"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "9",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.warm"
+      },
+      "also": [
+        "a.probe"
+      ],
+      "rules": [
+        1
+      ],
+      "expected": {
+        "b.expectation": 1,
+        "a.knows_investigation": 1
+      },
+      "actual": {
+        "b.expectation": 1,
+        "b.reads_sincerity": 1,
+        "a.knows_investigation": 1
+      },
+      "readings": [
+        {
+          "by": "a",
+          "of": "b.investigation",
+          "judgment": "under"
+        }
+      ],
+      "pov": [
+        "a",
+        "b"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "10",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.probe"
+      },
+      "rules": [
+        4
+      ],
+      "expected": {
+        "a.knows_investigation": 1
+      },
+      "actual": {
+        "a.burden": 1
+      },
+      "readings": [
+        {
+          "by": "a",
+          "of": "b.expectation",
+          "judgment": "accurate"
+        }
+      ],
+      "pov": [
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "11",
+      "kind": "consequence",
+      "choice": null,
+      "rules": [
+        2,
+        4
+      ],
+      "actual": {
+        "a.burden": 1,
+        "b.expectation": 1,
+        "b.reads_sincerity": 1
+      },
+      "readings": [
+        {
+          "by": "b",
+          "of": "a.sincerity",
+          "judgment": "over"
+        }
+      ],
+      "pov": [
+        "a",
+        "b"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "12",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.cold"
+      },
+      "also": [
+        "b.compose"
+      ],
+      "rules": [
+        4
+      ],
+      "expected": {
+        "b.investigation": -1
+      },
+      "expected_basis": "implied",
+      "actual": {
+        "a.irritation": 1,
+        "b.lack": 2,
+        "b.expectation": -1,
+        "b.imitation": 1
+      },
+      "pov": [
+        "a",
+        "b"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "13",
+      "kind": "consequence",
+      "choice": null,
+      "rules": [
+        2,
+        3
+      ],
+      "actual": {
+        "b.investigation": 2,
+        "b.report": 1
+      },
+      "pov": [
+        "b"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "14",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.cold"
+      },
+      "also": [
+        "b.compose"
+      ],
+      "rules": [
+        3,
+        4
+      ],
+      "actual": {
+        "b.imitation": 1,
+        "a.knows_investigation": 1,
+        "a.irritation": 1
+      },
+      "readings": [
+        {
+          "by": "a",
+          "of": "b.investigation",
+          "judgment": "under"
+        }
+      ],
+      "pov": [
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "15",
+      "kind": "decision",
+      "choice": {
+        "actor": "a",
+        "action": "a.escalate"
+      },
+      "rules": [
+        5
+      ],
+      "expected": {
+        "a.knows_investigation": 1,
+        "b.reads_sincerity": 1
+      },
+      "actual": {
+        "a.burden": 1
+      },
+      "pov": [
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "16",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.date"
+      },
+      "rules": [
+        1
+      ],
+      "expected": {
+        "b.expectation": 1
+      },
+      "expected_basis": "implied",
+      "actual": {
+        "b.expectation": 1,
+        "b.lack": -1
+      },
+      "pov": [
+        "b"
+      ],
+      "device": "文の途中で次の番号へ続く",
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "17",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.kiss"
+      },
+      "rules": [
+        1,
+        6
+      ],
+      "expected": {
+        "b.expectation": 1
+      },
+      "actual": {
+        "a.stage": 1,
+        "a.sincerity": 1,
+        "b.reads_sincerity": 1,
+        "b.expectation": 1
+      },
+      "readings": [
+        {
+          "by": "a",
+          "of": "b.expectation",
+          "judgment": "accurate"
+        }
+      ],
+      "pov": [
+        "a",
+        "b"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "18",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.warm"
+      },
+      "rules": [
+        2,
+        1
+      ],
+      "actual": {
+        "b.reads_sincerity": 1
+      },
+      "readings": [
+        {
+          "by": "b",
+          "of": "a.stage",
+          "judgment": "unknown"
+        }
+      ],
+      "pov": [
+        "a",
+        "b"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "19",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.overnight"
+      },
+      "also": [
+        "a.date",
+        "b.signal",
+        "b.stay"
+      ],
+      "rules": [
+        1,
+        5
+      ],
+      "expected": {
+        "a.stage": 1
+      },
+      "actual": {
+        "a.stage": 1,
+        "b.expectation": 1,
+        "b.readiness": 1,
+        "a.reads_readiness": 3
+      },
+      "readings": [
+        {
+          "by": "a",
+          "of": "b.readiness",
+          "judgment": "over"
+        }
+      ],
+      "pov": [
+        "a",
+        "b"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "20",
+      "kind": "interruption",
+      "choice": {
+        "actor": "external",
+        "action": "ext.emergency_call"
+      },
+      "rules": [
+        7
+      ],
+      "actual": {
+        "a.stage": -1
+      },
+      "pov": [
+        "a",
+        "b"
+      ],
+      "device": "割り込み",
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "21",
+      "kind": "consequence",
+      "choice": null,
+      "rules": [
+        2,
+        5
+      ],
+      "actual": {
+        "a.irritation": 1,
+        "b.readiness": -1
+      },
+      "pov": [
+        "b",
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "22",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.date"
+      },
+      "also": [
+        "b.signal"
+      ],
+      "rules": [
+        1,
+        5
+      ],
+      "expected": {
+        "a.stage": 1
+      },
+      "result_in": "23",
+      "actual": {
+        "a.reads_readiness": 1
+      },
+      "readings": [
+        {
+          "by": "a",
+          "of": "b.expectation",
+          "judgment": "accurate"
+        }
+      ],
+      "delegation": {
+        "type": "reference"
+      },
+      "pov": [
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "23",
+      "kind": "intervention",
+      "choice": {
+        "actor": "b",
+        "action": "b.go_home"
+      },
+      "also": [
+        "a.overnight"
+      ],
+      "rules": [
+        5
+      ],
+      "actual": {
+        "a.irritation": 1,
+        "a.reads_readiness": -2
+      },
+      "readings": [
+        {
+          "by": "a",
+          "of": "b.readiness",
+          "judgment": "over"
+        }
+      ],
+      "pov": [
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "24",
+      "kind": "decision",
+      "choice": {
+        "actor": "a",
+        "action": "a.escalate"
+      },
+      "rules": [
+        5
+      ],
+      "expected": {
+        "a.knows_investigation": 1
+      },
+      "actual": {
+        "a.irritation": 1
+      },
+      "pov": [
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "25",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.home_visit"
+      },
+      "also": [
+        "b.signal"
+      ],
+      "rules": [
+        1
+      ],
+      "expected": {
+        "a.knows_investigation": 1
+      },
+      "expected_basis": "implied",
+      "actual": {
+        "a.stage": 1
+      },
+      "readings": [
+        {
+          "by": "a",
+          "of": "b.expectation",
+          "judgment": "accurate"
+        }
+      ],
+      "pov": [
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "26",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.withhold"
+      },
+      "also": [
+        "b.withhold_info"
+      ],
+      "rules": [
+        2
+      ],
+      "expected": {
+        "a.knows_investigation": 1
+      },
+      "actual": {},
+      "readings": [
+        {
+          "by": "a",
+          "of": "b.expectation",
+          "judgment": "accurate"
+        }
+      ],
+      "pov": [
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "27",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.surprise_visit"
+      },
+      "rules": [
+        2,
+        3,
+        7
+      ],
+      "expected": {
+        "a.knows_investigation": 1
+      },
+      "result_in": "29",
+      "actual": {
+        "b.lack": 1,
+        "b.investigation": 1
+      },
+      "pov": [
+        "b"
+      ],
+      "device": "割り込み",
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "28",
+      "kind": "consequence",
+      "choice": null,
+      "actual": {},
+      "pov": [
+        "a",
+        "b"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "29",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.search_documents"
+      },
+      "rules": [
+        4
+      ],
+      "expected": {
+        "a.knows_investigation": 1
+      },
+      "actual": {
+        "a.knows_investigation": 3,
+        "b.report": 1,
+        "a.burden": 1
+      },
+      "readings": [
+        {
+          "by": "a",
+          "of": "b.investigation",
+          "judgment": "accurate"
+        },
+        {
+          "by": "a",
+          "of": "b.report",
+          "judgment": "unknown"
+        },
+        {
+          "by": "b",
+          "of": "a.sincerity",
+          "judgment": "over"
+        }
+      ],
+      "pov": [
+        "a",
+        "b"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "30",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.withhold"
+      },
+      "rules": [
+        2,
+        3
+      ],
+      "actual": {
+        "a.irritation": 1,
+        "b.lack": 2,
+        "b.expectation": -1,
+        "b.investigation": 1
+      },
+      "readings": [
+        {
+          "by": "a",
+          "of": "b.expectation",
+          "judgment": "accurate"
+        },
+        {
+          "by": "b",
+          "of": "a.sincerity",
+          "judgment": "wrong_cause"
+        }
+      ],
+      "pov": [
+        "a",
+        "b"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "31",
+      "kind": "consequence",
+      "choice": null,
+      "rules": [
+        5,
+        6
+      ],
+      "actual": {
+        "a.irritation": 1,
+        "a.sincerity": 1
+      },
+      "readings": [
+        {
+          "by": "a",
+          "of": "b.report",
+          "judgment": "accurate"
+        }
+      ],
+      "delegation": {
+        "type": "request"
+      },
+      "pov": [
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "32",
+      "kind": "decision",
+      "choice": {
+        "actor": "a",
+        "action": "a.escalate"
+      },
+      "rules": [
+        5
+      ],
+      "expected": {
+        "b.report": -1
+      },
+      "actual": {},
+      "pov": [
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "33",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.overnight"
+      },
+      "also": [
+        "b.signal"
+      ],
+      "rules": [
+        1,
+        5
+      ],
+      "expected": {
+        "a.stage": 1
+      },
+      "result_in": "35",
+      "actual": {
+        "a.reads_readiness": 2,
+        "b.readiness": 1
+      },
+      "readings": [
+        {
+          "by": "a",
+          "of": "b.expectation",
+          "judgment": "accurate"
+        },
+        {
+          "by": "a",
+          "of": "b.readiness",
+          "judgment": "over"
+        }
+      ],
+      "pov": [
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "34",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.kiss"
+      },
+      "rules": [
+        1
+      ],
+      "actual": {
+        "b.readiness": 1
+      },
+      "readings": [
+        {
+          "by": "a",
+          "of": "b.expectation",
+          "judgment": "accurate"
+        }
+      ],
+      "pov": [
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "35",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.consummate"
+      },
+      "rules": [
+        1,
+        6
+      ],
+      "expected": {
+        "a.stage": 1
+      },
+      "actual": {
+        "a.stage": 1,
+        "a.sincerity": 1,
+        "b.expectation": 1,
+        "b.readiness": 2,
+        "b.lack": -2,
+        "b.reads_sincerity": 1
+      },
+      "readings": [
+        {
+          "by": "b",
+          "of": "a.sincerity",
+          "judgment": "over"
+        }
+      ],
+      "pov": [
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null
+    },
+    {
+      "id": "36",
+      "kind": "reveal",
+      "choice": {
+        "actor": "external",
+        "action": "ext.subordinate_report"
+      },
+      "rules": [
+        7,
+        8
+      ],
+      "actual": {
+        "a.knows_side_op": 7
+      },
+      "readings": [
+        {
+          "by": "a",
+          "of": "org.side_op",
+          "judgment": "under"
+        }
+      ],
+      "pov": [
+        "a"
+      ],
+      "device": "割り込み",
+      "review": "unreviewed",
+      "generated": null,
+      "operations": [
+        {
+          "operator": "org",
+          "marks": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "operator": "a",
+          "marks": [
+            "b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "37",
+      "kind": "consequence",
+      "choice": null,
+      "rules": [
+        8,
+        9
+      ],
+      "actual": {
+        "a.irritation": 1,
+        "b.imitation": 1
+      },
+      "readings": [
+        {
+          "by": "a",
+          "of": "b.trust_org",
+          "judgment": "unknown"
+        }
+      ],
+      "pov": [
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null,
+      "operations": [
+        {
+          "operator": "org",
+          "marks": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "operator": "a",
+          "marks": [
+            "b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "38",
+      "kind": "stub",
+      "choice": null,
+      "actual": {},
+      "delegation": {
+        "type": "pov_only"
+      },
+      "pov": [
+        "b"
+      ],
+      "review": "unreviewed",
+      "generated": null,
+      "operations": [
+        {
+          "operator": "org",
+          "marks": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "operator": "a",
+          "marks": [
+            "b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "39",
+      "kind": "intervention",
+      "choice": {
+        "actor": "a",
+        "action": "a.reveal"
+      },
+      "rules": [
+        8
+      ],
+      "expected": {
+        "b.trust_org": -2,
+        "b.report": -1,
+        "b.reads_sincerity": 1
+      },
+      "expected_basis": "implied",
+      "result_in": "0",
+      "actual": {},
+      "readings": [
+        {
+          "by": "a",
+          "of": "b.report",
+          "judgment": "unknown"
+        }
+      ],
+      "pov": [
+        "a"
+      ],
+      "review": "unreviewed",
+      "generated": null,
+      "operations": [
+        {
+          "operator": "org",
+          "marks": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "operator": "a",
+          "marks": [
+            "b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0",
+      "kind": "consequence",
+      "choice": null,
+      "also": [
+        "b.consider_report"
+      ],
+      "rules": [
+        9
+      ],
+      "actual": {
+        "b.trust_org": -2,
+        "b.imitation": 1,
+        "b.report": 1
+      },
+      "readings": [
+        {
+          "by": "b",
+          "of": "b.imitation",
+          "judgment": "accurate"
+        }
+      ],
+      "pov": [
+        "b"
+      ],
+      "review": "unreviewed",
+      "generated": null,
+      "operations": [
+        {
+          "operator": "org",
+          "marks": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "operator": "a",
+          "marks": [
+            "b"
+          ]
+        }
+      ]
+    }
+  ]
+}
