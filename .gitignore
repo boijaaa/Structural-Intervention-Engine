@@ -4,3 +4,9 @@ __pycache__/
 build/
 dist/
 .venv/
+
+# run outputs written to the repository root
+/trace.json
+/ratings.jsonl
+/run*.json
+/result.json

@@ -4,9 +4,11 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "structural-intervention-engine"
 version = "0.2.0"
-description = "Experimental constrained structural exploration"
+description = "\"What should change next?\" Explore a hand-built causal graph (story characters, teams, codebases), rank candidate changes, simulate how they ripple, and stop when nothing new is left. Learns from your 1-5 ratings. Pure Python, no dependencies."
+keywords = ["what-if", "causal-graph", "novelty-search", "storytelling"]
 requires-python = ">=3.10"
 [project.scripts]
 sie = "sie.cli:main"
+sie-explore = "sie.sesm:main"
 [tool.setuptools.packages.find]
 include = ["sie*"]
