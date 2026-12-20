@@ -74,14 +74,20 @@ def run(data, budget=12, threshold=.15, patience=2, feedback=None, learner=None)
         for e in ranked:
             parts = pattern(engine.state, e)
             n = novelty(parts, memory)
-            x = dict(e.metrics, structural=n, bias=1.)
-            for op in ('connect', 'disconnect', 'deltas', 'reframe', 'observe'):
-                x[op] = float(bool(getattr(e.action, op)))
+            x = dict(e.metrics, structural=n)
+            ops = [op for op in ('connect', 'disconnect', 'deltas', 'reframe', 'observe')
+                   if getattr(e.action, op)]
+            x['op:' + '+'.join(ops)] = 1.  # one feature per combination
             base = e.score + .4*n - .25*(1-n)
-            options.append((learner.predict(base, x), e, parts, x, base))
+            # Learned taste is capped and scaled by novelty, so a liked
+            # operation cannot win again once its pattern has been seen.
+            taste = max(-.3, min(.3, learner.predict(0., x)))
+            options.append((base + n*taste, e, parts, x, base))
         options.sort(key=lambda row: -row[0])
         score, e, parts, x, base = options[0]
-        low = low + 1 if score < threshold else 0
+        # Ratings reorder candidates; stopping uses the unlearned base, so
+        # a run of low ratings cannot make exploration end earlier.
+        low = low + 1 if max(r[4] for r in options) < threshold else 0
         row = dict(action=e.action.name, score=score, base=base, features=x,
                    candidates=[(r[1].action.name, r[0]) for r in options],
                    rejected=rejected, low_streak=low, executed=False)
