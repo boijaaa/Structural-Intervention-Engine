@@ -3,7 +3,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 [project]
 name = "structural-intervention-engine"
-version = "0.2.0"
+version = "0.3.0"
 description = "\"What should change next?\" Explore a hand-built causal graph (story characters, teams, codebases), rank candidate changes, simulate how they ripple, and stop when nothing new is left. Learns from your 1-5 ratings. Pure Python, no dependencies."
 keywords = ["what-if", "causal-graph", "novelty-search", "storytelling"]
 requires-python = ">=3.10"
