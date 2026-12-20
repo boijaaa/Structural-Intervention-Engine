@@ -15,6 +15,12 @@ class TestSESM(unittest.TestCase):
         self.assertFalse(r['trace'][-1]['executed'])
         self.assertTrue(all(t['after']['職務意識']==1 for t in r['trace'] if t['executed']))
 
+    def test_grace_period_skips_seen_patterns(self):
+        r = run(self.data)
+        executed = [t for t in r['trace'] if t['executed']]
+        self.assertTrue(all(t['features']['structural'] > 0 for t in executed))
+        self.assertTrue(any(t.get('held') for t in r['trace']))
+
     def test_alias(self):
         engine,_ = load_case(self.data)
         def changes(label, delta):

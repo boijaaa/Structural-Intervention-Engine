@@ -84,10 +84,13 @@ def run(data, budget=12, threshold=.15, patience=2, feedback=None, learner=None)
             taste = max(-.3, min(.3, learner.predict(0., x)))
             options.append((base + n*taste, e, parts, x, base))
         options.sort(key=lambda row: -row[0])
-        score, e, parts, x, base = options[0]
         # Ratings reorder candidates; stopping uses the unlearned base, so
         # a run of low ratings cannot make exploration end earlier.
         low = low + 1 if max(r[4] for r in options) < threshold else 0
+        # In the grace period only a structurally new change is worth
+        # executing. If none is left, hold this step without executing.
+        fresh = [r for r in options if r[3]['structural'] > 0] if low else options
+        score, e, parts, x, base = (fresh or options)[0]
         row = dict(action=e.action.name, score=score, base=base, features=x,
                    candidates=[(r[1].action.name, r[0]) for r in options],
                    rejected=rejected, low_streak=low, executed=False)
@@ -95,6 +98,9 @@ def run(data, budget=12, threshold=.15, patience=2, feedback=None, learner=None)
         if low >= patience:
             reason = 'exploration_saturated'
             break
+        if not fresh:
+            row['held'] = 'no structurally new candidate in the grace period'
+            continue
         old = engine.state
         engine.state = e.prediction.state
         engine.history.append(engine.state)
