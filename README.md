@@ -1,4 +1,110 @@
-# Structural Intervention Engine (SIE) v0.2.0
+# Structural Intervention Engine (SIE)
+
+[![test](https://github.com/boijaaa/Structural-Intervention-Engine/actions/workflows/test.yml/badge.svg)](https://github.com/boijaaa/Structural-Intervention-Engine/actions/workflows/test.yml)
+
+**「次に何を変えると、新しい展開が起きるか」を探す道具です。**
+
+登場人物の気持ち、チームの状況、コードベースの状態などを、
+「変数（0〜1）」と「影響の矢印（＋/−）」としてJSONに書きます。
+SIEは変えられる候補を全部試算して、波及を予測し、
+**まだ見たことのない変化を起こす順**に提案します。
+新しい変化が出なくなったら自分で止まります。
+1〜5で「面白かったか」を付けると、あなたの好みを学びます。
+
+Python 3.10以上、外部ライブラリ・APIキー・通信は不要です。
+
+## 何に使えるか
+
+| 使い方 | 例 | 同梱の例 |
+|---|---|---|
+| **物語・プロット設計** | 「褒める」「突き放す」のどちらを先にすると、主人公が調べ始めて仕事が回らなくなるか。動機の連鎖を試す | `examples/feedback.json` |
+| **チーム・開発の what-if** | 最適化を急ぐと技術的負債はどこまで増えるか。「負債との結びつきを切る」手は効くか | `examples/domain_transfer.json` |
+| **AIへの指示の分析（研究）** | 創作AIに出した指示の列を「状態→介入→結果」に符号化し、どの指示が展開を動かしたかを調べる | `examples/operator_and_mark.json`（`python -m sie.beats examples/operator_and_mark.json`） |
+| **システム思考の授業・ワークショップ** | 因果ループ図を描いたあと、「どこを押すと全体が動くか（レバレッジポイント）」を候補つきで議論する | 自作のJSON |
+
+## 30秒で試す
+
+```sh
+python -m sie.sesm examples/domain_transfer.json
+```
+
+```
+実行 accelerate 新規性 1.0 予測値 0.441
+実行 decouple_debt 新規性 1.0 予測値 0.368
+実行 optimization_pressure:-0.25 新規性 0.889 予測値 0.32
+実行 couple_reduce_debt 新規性 0.636 予測値 0.169
+実行 optimization_pressure:-0.25 新規性 0.571 予測値 0.012
+保留 optimization_pressure:+0.25 新規性 0.125 予測値 -0.176
+exploration_saturated 学習件数 0
+```
+
+「最適化を急ぐ」→「負債との結びつきを切る」→……と、構造の違う手を順に試し、
+新しさが尽きたところで止まっています。
+`optimization_pressure:-0.25` は2回出てきますが、そのつど直前の状態が違うため、
+起きる変化の形（構造パターン）も別のものです。同じ変化の繰り返しではありません。
+各候補のスコア内訳と波及の過程は `trace.json` に残ります。
+
+> 評価ログの形式が v0.2.0 から変わりました。古い `ratings.jsonl` も読み込めますが、
+> なくなった特徴量（`bias` など）の学習は捨てられ、残る特徴量（各指標と新規性）の学習だけが
+> 古い計算のまま引き継がれます。評価は取り直してください。
+
+## ほかのやり方との比較
+
+```sh
+python -m benchmarks.compare examples/explore.json examples/domain_transfer.json examples/feedback.json
+```
+
+同じ例で、見つけた構造パターンの種類と、すでに見た変化に使った無駄な手を数えます（上限8手）。
+
+| 例 | やり方 | 手数 | 見つけた種類 | 無駄な手 |
+|---|---|---|---|---|
+| domain_transfer | sie.sesm（停止ルールあり） | 5 | 5 | 0 |
+| domain_transfer | sie.cli（v0.1の固定スコア、停止ルールあり） | 3 | 3 | 0 |
+| feedback | sie.sesm（停止ルールあり） | 5 | 5 | 0 |
+| feedback | sie.cli（v0.1の固定スコア、停止ルールあり） | 8 | 6 | 2 |
+
+止まらずに8手打たせると、sie.sesm の見つける種類は v0.1 の固定スコアと同じか少し下です
+（domain_transfer で6対7）。固定の優先順・波及が最大の手・ランダムよりは多く見つけます。
+sie.sesm の強みは、たくさん見つけることより、**無駄打ちせずに、見つけ終わったところで止まること**です。
+全部の結果はスクリプトの出力で確認できます。
+
+## できないこと
+
+- 文章から自動でグラフを作ること（グラフは人が書きます）
+- 実在の人物の心理を推定すること（設定した仮説の動作確認です）
+- データから因果関係を発見すること（因果推論なら DoWhy や pgmpy を使ってください）
+
+## 似ている道具との違い
+
+| 道具 | 得意なこと | SIEとの違い |
+|---|---|---|
+| FCMpy（ファジィ認知マップ） | 符号付きグラフの波及と what-if | 「次に何を試すか」を自分で探さない |
+| PySD（システムダイナミクス） | 決めたシナリオの時間発展 | 候補の順位付け・新規性・停止がない |
+| DoWhy / pgmpy | データからの介入効果の推定 | 手で書いた仮説を探索する道具ではない |
+
+## English summary
+
+SIE answers *"what should I change next?"* in a hand-built signed causal graph.
+It ranks candidate changes (nudge a variable, add/remove a link, reweight what matters),
+simulates bounded ripple effects, prefers changes whose structural pattern is new
+(Jaccard novelty), respects locked/protected variables, and stops when exploration
+is saturated. Optional 1–5 ratings tune the ranking with normalized LMS.
+Use it for plot design, team or codebase what-if analysis, and coding sequences
+of instructions to generative AI. Stdlib only.
+
+## 関連リポジトリ
+
+SIEは「次に何を変えるか」の層です。観測側の層として次のリポジトリと組み合わせる予定です。
+
+- [residual-processing-variables](https://github.com/boijaaa/residual-processing-variables)（RPV）
+- [hoho-consciousness-engine](https://github.com/boijaaa/hoho-consciousness-engine)
+- [truth-saying-engine](https://github.com/boijaaa/truth-saying-engine)
+- [strategic-non-representation](https://github.com/boijaaa/strategic-non-representation)（SNR）
+- [omission-dependent-consistency](https://github.com/boijaaa/omission-dependent-consistency)（ODC）
+
+---
+
+# 詳しい仕様（v0.2.0）
 ## v0.2.0 探索と評価学習
 
 Python 3.10以上。外部ライブラリ、通信、APIキーは不要です。展開後、この README と同じフォルダで実行してください。Windows は demo.bat でも起動できます。
@@ -16,8 +122,8 @@ Python 3.10以上。外部ライブラリ、通信、APIキーは不要です。
 
 1. 従来の制約付き候補に対して状態遷移をシミュレーションします。locked は固定、protected は逸脱に対する減点です。
 2. 変数の増減方向、同時に変化した変数間の符号付き辺、辺や解釈の更新を集合にします。過去との最大 Jaccard 類似度を1から引くと構造的新規性 N です。操作名と増減量の違いは無視します。変数名の同義語は手動統一が必要です。同時変化だけで実世界の因果は立証できません。
-3. 旧スコアに 0.4N − 0.25(1−N) を加え、特徴量の線形補正を足します。評価1〜5を −1〜1 に変換し、正規化最小平均二乗法で補正係数を更新します。予測値は確率ではありません。
-4. 最高予測値が --threshold（既定0.15）未満で --patience（既定2）回続くと最後の候補は実行せず exploration_saturated を返します。猶予中は実行します。候補なし、予算切れ、手動終了は別記録です。終了条件は手動設定です。
+3. 旧スコアに 0.4N − 0.25(1−N) を加えたものを基準値とします。そこに、特徴量（各指標、N、操作の組み合わせ）の線形補正を ±0.3 で頭打ちにし、N を掛けて足します。すでに見た構造の手は、好みでも勝てません。評価1〜5を −1〜1 に変換し、正規化最小平均二乗法で補正係数を更新します。予測値は確率ではありません。
+4. 補正前の基準値の最高が --threshold（既定0.15）未満で --patience（既定2）回続くと最後の候補は実行せず exploration_saturated を返します。猶予中は実行します。候補なし、予算切れ、手動終了は別記録です。評価は候補の順番を並べ替えるだけで、止まる時期は変えません。終了条件は手動設定です。
 
 ### 実験上の限界
 
