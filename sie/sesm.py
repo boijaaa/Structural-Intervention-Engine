@@ -121,6 +121,15 @@ def run(data, budget=12, threshold=.15, patience=2, feedback=None, learner=None)
                 ratings_seen=learner.count, weights=learner.weights.copy())
 
 
+def _ends_without_newline(path):
+    """True when the file has content whose last character is not a line break."""
+    if not path.exists() or path.stat().st_size == 0:
+        return False
+    with path.open('rb') as f:
+        f.seek(-1, 2)
+        return f.read(1) not in (b'\n', b'\r')
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('case', nargs='?', type=Path, default=Path('examples/explore.json'))
@@ -135,11 +144,16 @@ def main():
         p.error("case, log and output must be different files")
     learner = Learner()
     if args.log.exists():
+        decoder = json.JSONDecoder()
         for line in args.log.read_text(encoding='utf-8-sig').splitlines():
-            if not line.strip():
-                continue
-            item = json.loads(line)
-            learner.fit_one(item['base'], item['features'], item['rating'])
+            line, pos = line.strip(), 0
+            # Records glued onto one line (a log that lost its last newline
+            # before this fix) are read one after another.
+            while pos < len(line):
+                item, pos = decoder.raw_decode(line, pos)
+                learner.fit_one(item['base'], item['features'], item['rating'])
+                while pos < len(line) and line[pos].isspace():
+                    pos += 1
 
     def ask(row):
         print(row['action'], row['before'], '→', row['after'])
@@ -154,7 +168,12 @@ def main():
             if answer in ('', 'q'):
                 return answer or None
             if answer in ['1','2','3','4','5']:
+                # A log edited by hand may have lost its last newline; start a
+                # new line so this record is not glued onto the previous one.
+                newline_first = _ends_without_newline(args.log)
                 with args.log.open('a', encoding='utf8') as f:
+                    if newline_first:
+                        f.write('\n')
                     print(json.dumps(dict(row, rating=int(answer)), ensure_ascii=False), file=f)
                 return int(answer)
 
