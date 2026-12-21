@@ -10,3 +10,11 @@ dist/
 /ratings.jsonl
 /run*.json
 /result.json
+
+# sie.beats: files that hold source text or quotes (never commit these)
+/private.json
+/outline.txt
+/review.md
+/full.json
+/case*.json
+*.private.json
