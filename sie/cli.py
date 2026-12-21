@@ -22,7 +22,7 @@ def main():
     p.add_argument("--manual-only",action="store_true")
     p.add_argument("--output",type=Path)
     args=p.parse_args()
-    engine,actions=load_case(json.loads(args.case.read_text(encoding="utf-8")))
+    engine,actions=load_case(json.loads(args.case.read_text(encoding="utf-8-sig")))
     result=engine.run(actions,budget=args.budget,threshold=args.threshold,step=args.step,automatic=not args.manual_only)
     output=json.dumps(result,ensure_ascii=False,indent=2)
     if args.output:

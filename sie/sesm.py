@@ -135,14 +135,22 @@ def main():
         p.error("case, log and output must be different files")
     learner = Learner()
     if args.log.exists():
-        for line in args.log.read_text(encoding='utf8').splitlines():
+        for line in args.log.read_text(encoding='utf-8-sig').splitlines():
+            if not line.strip():
+                continue
             item = json.loads(line)
             learner.fit_one(item['base'], item['features'], item['rating'])
 
     def ask(row):
         print(row['action'], row['before'], '→', row['after'])
         while True:
-            answer = input('発見の面白さ 1〜5 / Enterで保留 / qで終了 > ').strip()
+            try:
+                answer = input('発見の面白さ 1〜5 / Enterで保留 / qで終了 > ').strip()
+            except (EOFError, KeyboardInterrupt):
+                # Input ended (Ctrl+Z / Ctrl+D) or Ctrl+C: stop like 'q' so
+                # the trace is still written and earlier ratings stay logged.
+                print()
+                return 'q'
             if answer in ('', 'q'):
                 return answer or None
             if answer in ['1','2','3','4','5']:
