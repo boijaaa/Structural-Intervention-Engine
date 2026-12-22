@@ -10,7 +10,7 @@ def load_case(data):
     model=Model(state,frozenset(m.get("locked",[])),m.get("protected",{}),tuple(m.get("manipulable",[])),m.get("damping",.65),m.get("horizon",5))
     actions=[]
     for a in data.get("actions",[]):
-        actions.append(Action(a["name"],a.get("deltas",{}),tuple(Edge(**e) for e in a.get("connect",[])),tuple(tuple(e) for e in a.get("disconnect",[])),a.get("reframe",{}),a.get("cost",.1),a.get("observe",{})))
+        actions.append(Action(a["name"],a.get("deltas",{}),tuple(Edge(**e) for e in a.get("connect",[])),tuple(tuple(e) for e in a.get("disconnect",[])),a.get("reframe",{}),a.get("cost",.1),a.get("observe",{}),a.get("echo",0.)))
     return Explorer(model,Weights(**data.get("weights",{}))),actions
 
 def main():

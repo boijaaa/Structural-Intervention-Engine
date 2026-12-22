@@ -30,6 +30,10 @@ class Action:
     cost: float = 0.1
     # Exogenous expected uncertainty reduction; not inferred.
     observe: Mapping[str, float] = field(default_factory=dict)
+    # How likely someone reacts to this move (0 = nobody, 1 = surely).
+    echo: float = 0.
+    def __post_init__(self):
+        check(self.echo)
 
 @dataclass(frozen=True)
 class State:

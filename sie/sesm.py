@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 from .cli import load_case
-from .core import distance
+from .core import check, distance
 
 
 def pattern(before, result):
@@ -38,6 +38,20 @@ def novelty(parts, memory):
     return 1 - max((len(parts & p) / len(parts | p) for p in memory), default=0.)
 
 
+class Guard:
+    """Fear lowers moves that bring a reaction back. Nothing is removed."""
+    def __init__(self, data=None):
+        data = data or {}
+        self.threat = check(data.get('threat', 0.))
+        self.habit = check(data.get('habit', 0.))
+        # Reaction level per variable, for automatic +/- candidates.
+        self.echo = {k: check(v) for k, v in data.get('echo', {}).items()}
+
+    def penalty(self, action):
+        echo = max([action.echo] + [self.echo.get(k, 0.) for k in action.deltas])
+        return self.threat * self.habit * echo
+
+
 class Learner:
     """Normalized LMS learns corrections to the fixed simulator score."""
     def __init__(self):
@@ -62,6 +76,9 @@ def run(data, budget=12, threshold=.15, patience=2, feedback=None, learner=None)
         raise ValueError("invalid exploration settings")
     learner = learner or Learner()
     engine, actions = load_case(data)
+    guard = Guard(data.get('guard'))
+    if not set(guard.echo) <= set(engine.state.values):
+        raise ValueError('Unknown guard variable')
     memory, trace = [], []
     low = 0
     reason = 'budget_exhausted'
@@ -78,21 +95,25 @@ def run(data, budget=12, threshold=.15, patience=2, feedback=None, learner=None)
             ops = [op for op in ('connect', 'disconnect', 'deltas', 'reframe', 'observe')
                    if getattr(e.action, op)]
             x['op:' + '+'.join(ops)] = 1.  # one feature per combination
-            base = e.score + .4*n - .25*(1-n)
+            fear = guard.penalty(e.action)
+            base = e.score + .4*n - .25*(1-n) - fear
             # Learned taste is capped and scaled by novelty, so a liked
             # operation cannot win again once its pattern has been seen.
             taste = max(-.3, min(.3, learner.predict(0., x)))
-            options.append((base + n*taste, e, parts, x, base))
+            options.append((base + n*taste, e, parts, x, base, fear))
         options.sort(key=lambda row: -row[0])
         # Ratings reorder candidates; stopping uses the unlearned base, so
         # a run of low ratings cannot make exploration end earlier.
         low = low + 1 if max(r[4] for r in options) < threshold else 0
         # In the grace period only a structurally new change is worth
         # executing. If none is left, hold this step without executing.
-        fresh = [r for r in options if r[3]['structural'] > 0] if low else options
-        score, e, parts, x, base = (fresh or options)[0]
-        row = dict(action=e.action.name, score=score, base=base, features=x,
+        # Nor is a move forced through when fear alone outweighs the threshold.
+        fresh = [r for r in options if r[3]['structural'] > 0
+                 and (not r[5] or r[5] < threshold)] if low else options
+        score, e, parts, x, base, fear = (fresh or options)[0]
+        row = dict(action=e.action.name, score=score, base=base, fear=fear, features=x,
                    candidates=[(r[1].action.name, r[0]) for r in options],
+                   lowered=[(r[1].action.name, r[5]) for r in options if r[5]],
                    rejected=rejected, low_streak=low, executed=False)
         trace.append(row)
         if low >= patience:

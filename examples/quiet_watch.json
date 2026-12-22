@@ -1,0 +1,20 @@
+{
+  "state": {
+    "values": {"contact": 0.3, "reply": 0.3, "tension": 0.5, "reading": 0.2, "making": 0.2, "understanding": 0.3},
+    "edges": [
+      {"source": "contact", "target": "reply", "weight": 0.9},
+      {"source": "reply", "target": "tension", "weight": 0.6},
+      {"source": "reading", "target": "understanding", "weight": 0.7},
+      {"source": "making", "target": "understanding", "weight": 0.5}
+    ],
+    "uncertainty": {"reply": 0.8, "understanding": 0.8}
+  },
+  "model": {"manipulable": ["reading"]},
+  "guard": {"threat": 0.9, "habit": 0.9},
+  "actions": [
+    {"name": "ask_directly", "connect": [{"source": "contact", "target": "tension", "weight": -0.5}], "observe": {"reply": 0.6}, "cost": 0.05, "echo": 1.0},
+    {"name": "post_comment", "reframe": {"reply": 0.4}, "observe": {"reply": 0.3}, "cost": 0.05, "echo": 0.8},
+    {"name": "read_board", "observe": {"understanding": 0.4}, "cost": 0.02, "echo": 0.0},
+    {"name": "make_alone", "reframe": {"making": 0.3}, "cost": 0.04, "echo": 0.0}
+  ]
+}
