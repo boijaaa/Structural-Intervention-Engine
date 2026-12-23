@@ -8,9 +8,14 @@ def unit(x):
     return min(1.0, max(0.0, x))
 
 def check(x, lo=0., hi=1.):
-    if not isinstance(x, (int, float)) or not isfinite(x) or not lo <= x <= hi:
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or not isfinite(x) or not lo <= x <= hi:
         raise ValueError(f"Expected value in [{lo}, {hi}]: {x}")
     return float(x)
+
+def signed(d):
+    """Two decimals when that is exact, otherwise every digit."""
+    short = f"{d:+.2f}"
+    return short if float(short) == d else f"{d:+}"
 
 @dataclass(frozen=True)
 class Edge:
@@ -193,7 +198,7 @@ class Explorer:
 
     def candidates(self, step=.25):
         check(step,1e-8,1)
-        return [Action(f"{k}:{d:+.2f}",{k:d},cost=abs(d)*.2)
+        return [Action(f"{k}:{signed(d)}",{k:d},cost=abs(d)*.2)
                 for k in sorted(self.model.manipulable or tuple(self.state.values))
                 if k not in self.model.locked
                 for d in (-step,step) if abs(unit(self.state.values[k]+d)-self.state.values[k])>1e-9]
@@ -230,4 +235,4 @@ class Explorer:
                                "trajectory":e.prediction.trajectory,"state":dict(self.state.values),"frame":dict(self.state.frame),
                                "uncertainty":dict(self.state.uncertainty),"edges":[vars(edge) for edge in self.state.edges],
                                "ranked":[{"action":r.action.name,"score":r.score,"metrics":r.metrics} for r in ranked],"rejected":rejected})
-        return {"stop_reason":reason,"steps":len(self.history)-1,"state":dict(self.state.values),"trace":self.trace}
+        return {"stop_reason":reason,"steps":len(self.history)-1,"state":dict(self.state.values),"trace":list(self.trace)}
