@@ -51,7 +51,9 @@ def _scale(data):
 
 
 def _quotes(beat):
-    yield from beat.get('evidence', [])
+    evidence = beat.get('evidence', [])
+    if isinstance(evidence, list):
+        yield from evidence
     for reading in beat.get('readings', []):
         if 'evidence' in reading:
             yield reading['evidence']
@@ -101,7 +103,7 @@ def attach(data, private):
     if private.get('format') != EVIDENCE_FORMAT:
         raise ValueError(f'evidence file: expected {EVIDENCE_FORMAT}')
     merged = copy.deepcopy(data)
-    beats = {b['id']: b for b in merged.get('beats', [])}
+    beats = {b.get('id'): b for b in merged.get('beats', [])}
     for beat_id, entry in private.get('beats', {}).items():
         if beat_id not in beats:
             raise ValueError(f'evidence for an unknown beat {beat_id}')
@@ -161,7 +163,7 @@ def validate(data, source=None, require_evidence=False):
                 bad(where, f'unknown variable {k}')
             elif not _is_int(d) or d == 0:
                 bad(where, f'{k}: change must be a non-zero integer')
-            elif abs(d) > scale[k]:
+            elif _is_int(scale[k]) and abs(d) > scale[k]:
                 bad(where, f'{k}: change is larger than the scale')
             elif k in locked:
                 bad(where, f'{k} is locked')
@@ -193,10 +195,16 @@ def validate(data, source=None, require_evidence=False):
         cost = spec.get('cost', .05)
         if not isinstance(cost, (int, float)) or isinstance(cost, bool) or not 0 <= cost <= 1:
             bad(name, 'cost must be in 0..1')
-    for pair in data.get('pairs', []):
+    pairs = data.get('pairs', [])
+    for pair in pairs:
+        if not isinstance(pair.get('id'), str) or not pair.get('id'):
+            bad('pairs', 'pair id must be a non-empty string')
         for side in ('belief', 'truth'):
             if pair.get(side) not in variables:
                 bad(f"pair {pair.get('id')}", f'unknown {side} variable')
+    pair_ids = [p.get('id') for p in pairs]
+    if any(pair_ids.count(i) > 1 for i in pair_ids):
+        bad('pairs', 'pair ids must be unique')
     seen = set()
     for edge in data.get('edges', []):
         key = (edge.get('source'), edge.get('target'))
@@ -267,6 +275,8 @@ def validate(data, source=None, require_evidence=False):
             bad(where, 'unknown review state')
         if beat.get('generated') is not None and not isinstance(beat['generated'], dict):
             bad(where, 'generated must be null or an object')
+        if not isinstance(beat.get('evidence', []), list):
+            bad(where, 'evidence must be a list of quotes')
         if require_evidence and not beat.get('evidence'):
             bad(where, 'evidence is required')
         for quote in _quotes(beat):
@@ -456,6 +466,10 @@ def main(argv=None):
             print(line, file=sys.stderr)
         return 2
     if args.split:
+        if args.split[1].exists() and not text_fields(data):
+            print(f'{args.split[1]}: the dataset has no source text, so the existing file '
+                  'would be emptied (pass --evidence to keep its quotes)', file=sys.stderr)
+            return 2
         public, private = split(data)
         for path, part in zip(args.split, (public, private)):
             path.write_text(json.dumps(part, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

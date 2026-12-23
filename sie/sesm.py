@@ -19,7 +19,7 @@ def pattern(before, result):
         if edge.source in signs and edge.target in signs and edge.weight:
             parts.add(('cochange', edge.source, edge.target, '+' if edge.weight > 0 else '-'))
     def links(state):
-        return {(e.source, e.target): e.weight for e in state.edges}
+        return {(e.source, e.target): float(e.weight) for e in state.edges}
     old, new = links(before), links(after)
     for pair in old.keys() | new.keys():
         if old.get(pair) != new.get(pair):
@@ -163,18 +163,22 @@ def main():
     args = p.parse_args()
     if args.output.resolve() in {args.case.resolve(), args.log.resolve()} or args.log.resolve() == args.case.resolve():
         p.error("case, log and output must be different files")
+    # Create the folders first, so a long rating session is not lost at the end.
+    for path in [args.output] + ([args.log] if args.rate else []):
+        path.parent.mkdir(parents=True, exist_ok=True)
     learner = Learner()
     if args.log.exists():
         decoder = json.JSONDecoder()
-        for line in args.log.read_text(encoding='utf-8-sig').splitlines():
-            line, pos = line.strip(), 0
-            # Records glued onto one line (a log that lost its last newline
-            # before this fix) are read one after another.
-            while pos < len(line):
-                item, pos = decoder.raw_decode(line, pos)
-                learner.fit_one(item['base'], item['features'], item['rating'])
-                while pos < len(line) and line[pos].isspace():
-                    pos += 1
+        # Read records one after another instead of line by line: old logs may
+        # hold two on one line, and splitlines() also cuts at characters such
+        # as U+2028 that are legal inside a JSON string.
+        text = args.log.read_text(encoding='utf-8-sig').strip()
+        pos = 0
+        while pos < len(text):
+            item, pos = decoder.raw_decode(text, pos)
+            learner.fit_one(item['base'], item['features'], item['rating'])
+            while pos < len(text) and text[pos].isspace():
+                pos += 1
 
     def ask(row):
         print(row['action'], row['before'], '→', row['after'])
