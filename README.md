@@ -103,6 +103,37 @@ P の動かし方は、作者の別の研究 Controlled Reinforced Selection Dyn
 くじを使うので、`--seed` が同じなら同じ結果、違えば違う結果になります。
 これは手で書いたグラフを探るための仕組みで、人の気分を測ったり予測したりするものではありません。
 
+## 月の満ち欠けで気分を動かす（sie.lunation）
+
+Lunation Engine は、sie.cyclic の「気分の回し方」だけを差し替えたものです。
+回転は強くなった気分をじわじわ抑えます。こちらは積むだけ積んで、一度に流します。
+
+```sh
+python -m sie.lunation examples/operator_and_mark.json --beat 30
+```
+
+1手を2日と数え、1周はだいたい28日です。長さは毎回ゆらぎます（21〜35日）。
+
+1. **新月**：溜まった重みを流して、平らに近づけます。前の主役は弱めて始めます
+2. **上弦**：いくつもの極が育って、差が開いていきます
+3. **満月**：いちばん育った極が1つ、主役に決まります
+4. **下弦**：主役が居座ります。山なりに強まり、最後は落ちて次の新月へ移ります
+
+話が閉じはじめたときは、予定を待たずに新月へ戻ります。
+
+`examples/operator_and_mark.json` の30番の直前から12手、seed 0〜59 の平均です。
+「くじ」は、極の重みを動かさずに均等に引いた場合です。
+
+| 気分の回し方 | 訪れた極 | 同じ極が続く割合 |
+|---|---|---|
+| sie.cyclic（回転） | 4.4 | 24% |
+| くじ | 5.6 | 14% |
+| sie.lunation（月） | 5.4 | 26% |
+
+月は、くじと同じくらい散らばりながら、回転と同じくらい居座ります。
+見つける変化の種類は増えません。極が2つしかない小さな例では、1周する前に新しい手が尽きるので差は出ません。
+比べた大きい例は1つだけです。
+
 ## できないこと
 
 - 文章から自動でグラフを作ること（グラフは人が書きます）
@@ -130,6 +161,8 @@ of instructions to generative AI. Stdlib only.
 change patterns per agent) whose weights rotate under Controlled Reinforced
 Selection Dynamics; moves that would close a belief–truth gap are cut, and it
 stops when no pole has a structurally new move left.
+`sie.lunation` (Lunation Engine) swaps that rotation for a moon-like cycle:
+weights build up, one pole leads, and everything is flushed at the new moon.
 
 ## 関連リポジトリ
 

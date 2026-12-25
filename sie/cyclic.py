@@ -300,7 +300,8 @@ def poles_from_beats(beats_data, tau=.5):
 
 
 def run(data, poles=None, agents=None, pairs=None, budget=12, seed=0, tau=.5,
-        eps_c=.05, window=3, stop_share=.5, learner=None, params=None):
+        eps_c=.05, window=3, stop_share=.5, learner=None, params=None,
+        selector=Selector):
     if budget < 0 or not 0 < stop_share <= 1 or window < 1:
         raise ValueError('invalid settings')
     learner = learner or Learner()
@@ -319,7 +320,7 @@ def run(data, poles=None, agents=None, pairs=None, budget=12, seed=0, tau=.5,
     if not poles:
         return dict(stop_reason='no_feasible_candidate', steps=0, poles=meta, trace=[])
     rng = random.Random(seed)
-    sel = Selector([p['agent'] for p in poles], rng, **(params or {}))
+    sel = selector([p['agent'] for p in poles], rng, **(params or {}))
     K = len(poles)
     memory, trace, stops, gaps = [], [], [0] * K, []
     inject, reason = False, 'budget_exhausted'
@@ -389,15 +390,16 @@ def run(data, poles=None, agents=None, pairs=None, budget=12, seed=0, tau=.5,
                 seed=seed, trace=trace)
 
 
-def main():
-    p = argparse.ArgumentParser(description='Cyclic Priority Dynamics over SIE')
+def main(selector=Selector, description='Cyclic Priority Dynamics over SIE',
+         output='cyclic_trace.json'):
+    p = argparse.ArgumentParser(description=description)
     p.add_argument('case', type=Path, help='SIE case JSON, or a sie-beats dataset with --beat')
     p.add_argument('--beat', help='with a sie-beats dataset: start just before this beat')
     p.add_argument('--budget', type=int, default=12)
     p.add_argument('--seed', type=int, default=0)
     p.add_argument('--tau', type=float, default=.5)
     p.add_argument('--eps-c', type=float, default=.05)
-    p.add_argument('--output', type=Path, default=Path('cyclic_trace.json'))
+    p.add_argument('--output', type=Path, default=Path(output))
     a = p.parse_args()
     if a.output.resolve() == a.case.resolve():
         p.error('case and output must be different files')
@@ -414,7 +416,8 @@ def main():
         if any(scale[q['belief']] != scale[q['truth']] for q in data.get('pairs', [])):
             p.error('pair variables must share a scale')
         data = case
-    result = run(data, poles, agents, budget=a.budget, seed=a.seed, tau=a.tau, eps_c=a.eps_c)
+    result = run(data, poles, agents, budget=a.budget, seed=a.seed, tau=a.tau, eps_c=a.eps_c,
+                 selector=selector)
     print('極', ' / '.join(f"{m['agent']}:{m['name']}({m['size']})" for m in result['poles']))
     for t in result['trace']:
         if t['executed']:
