@@ -113,9 +113,12 @@ def read_records(path):
 class Asker:
     """run(reply=...) に渡す。先に記録済みの返事を使い、尽きたら人に聞いて記録する。"""
 
-    def __init__(self, path, scale=None, locked=(), read=input, show=print):
+    def __init__(self, path, scale=None, locked=(), read=input, show=print,
+                 carry=True, unit='手目'):
         self.path, self.scale, self.locked = path, scale or {}, frozenset(locked)
         self.read, self.show = read, show
+        # carry=False: 前の返事の言葉を見せない(互いに独立な版を比べるとき)
+        self.carry, self.unit = carry, unit
         self.saved, self.step, self.words = read_records(path), 0, None
 
     def __call__(self, row):
@@ -140,7 +143,7 @@ class Asker:
         return reply
 
     def ask(self, row):
-        self.show(f"\n{self.step}手目: {row['action']}")
+        self.show(f"\n{self.step}{self.unit}: {row['action']}")
         holes = row.get('holes', [])
         change = {k: row['predicted'][k] - v for k, v in row['before'].items() if k not in holes}
         big = [f'{k}{d * self.scale.get(k, 1):+.2g}' for k, d in change.items() if abs(d) >= NOTICE - EPS]
@@ -148,7 +151,7 @@ class Asker:
         self.show('SIEの予測:', ' '.join(big) or '目立つ変化なし', f'(ほか小さな動き{small}個)' if small else '')
         if holes:
             self.show('空けてある所:', ' '.join(holes), '(相手には言わない。埋めてきたら書く。動きがなければ 名前+0)')
-        if self.words:
+        if self.words and self.carry:
             self.show(f'前に拾った言葉: 「{self.words}」')
         while True:
             try:

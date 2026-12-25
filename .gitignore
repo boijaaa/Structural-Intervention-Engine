@@ -12,6 +12,7 @@ dist/
 /result.json
 /cyclic_trace.json
 /lunation_trace.json
+/recast_trace.json
 
 # replies hold the partner's words (never commit these)
 /replies*.jsonl
