@@ -37,6 +37,7 @@ from pathlib import Path
 
 from .cli import load_case
 from .core import HoleError, distance
+from .flip import Flip, FlipError
 from .reply import Asker, OtherRun, open_holes, settle
 from .sesm import Guard, Learner, changes_between, novelty, pattern
 
@@ -314,6 +315,7 @@ def run(data, poles=None, agents=None, pairs=None, budget=12, seed=0, tau=.5,
     names = set(engine.state.values)
     if any({p['belief'], p['truth']} - names for p in pairs):
         raise ValueError('unknown pair variable')
+    flip = Flip(engine, data.get('flips', []), pairs)
     if poles is None:
         ranked, _ = engine.rank(actions + engine.candidates())
         poles = extract_poles([(e.action.name, change_parts(pattern(engine.state, e))) for e in ranked],
@@ -328,7 +330,7 @@ def run(data, poles=None, agents=None, pairs=None, budget=12, seed=0, tau=.5,
     memory, trace, stops, gaps = [], [], [0] * K, []
     inject, reason = False, 'budget_exhausted'
     for _ in range(budget):
-        moves, held = engine.with_holes(actions + engine.candidates(), holes)
+        moves, held = engine.with_holes(actions + engine.candidates() + flip.moves(engine.state.values), holes)
         ranked, rejected = engine.rank(moves)
         rejected += held
         if not ranked:
@@ -344,7 +346,7 @@ def run(data, poles=None, agents=None, pairs=None, budget=12, seed=0, tau=.5,
                 continue
             n = novelty(parts, memory)
             fear = guard.penalty(e.action)
-            base = e.score + .4 * n - .25 * (1 - n) - fear
+            base = e.score + .4 * n - .25 * (1 - n) - fear + flip.bonus(e.action)
             x = dict(e.metrics, structural=n)
             ops = [op for op in ('connect', 'disconnect', 'deltas', 'reframe', 'observe', 'blank')
                    if getattr(e.action, op)]
@@ -371,7 +373,7 @@ def run(data, poles=None, agents=None, pairs=None, budget=12, seed=0, tau=.5,
         after, answered = e.prediction.state, {}
         if reply:
             answer = reply(dict(action=e.action.name, before=old.values, predicted=after.values,
-                                holes=open_holes(after)))
+                                holes=open_holes(after), flip=e.action.flip))
             if answer == 'q':
                 reason = 'user_stop'
                 break
@@ -406,6 +408,9 @@ def run(data, poles=None, agents=None, pairs=None, budget=12, seed=0, tau=.5,
                           rejected=rejected, **answered, **info))
         if holes:
             trace[-1]['open_holes'] = open_holes(engine.state)
+        if flip:
+            flip.done(e.action, engine.state.values)
+            trace[-1].update(flip=e.action.flip or None, stored=flip.stored(engine.state.values))
     return dict(stop_reason=reason, steps=sum(t['executed'] for t in trace), poles=meta,
                 seed=seed, trace=trace)
 
@@ -422,6 +427,7 @@ def main(selector=Selector, description='Cyclic Priority Dynamics over SIE',
     p.add_argument('--reply', action='store_true', help='ask what the partner actually changed after every move')
     p.add_argument('--reply-log', type=Path, default=Path('replies.jsonl'))
     p.add_argument('--blank', nargs='+', metavar='VAR', help='variables a move may leave unsaid (adds to "holes" in the case)')
+    p.add_argument('--flip', nargs='+', metavar='VAR', help='variables that may suddenly be turned around once enough has built up (adds to "flips")')
     p.add_argument('--output', type=Path, default=Path(output))
     a = p.parse_args()
     if a.output.resolve() == a.case.resolve():
@@ -443,11 +449,13 @@ def main(selector=Selector, description='Cyclic Priority Dynamics over SIE',
         data = case
     if a.blank:
         data['holes'] = list(dict.fromkeys(data.get('holes', []) + a.blank))
+    if a.flip:
+        data['flips'] = list(dict.fromkeys(data.get('flips', []) + a.flip))
     asker = Asker(a.reply_log, scale, data.get('model', {}).get('locked', [])) if a.reply else None
     try:
         result = run(data, poles, agents, budget=a.budget, seed=a.seed, tau=a.tau, eps_c=a.eps_c,
                      selector=selector, reply=asker)
-    except (OtherRun, HoleError) as error:
+    except (OtherRun, HoleError, FlipError) as error:
         p.error(str(error))
     print('極', ' / '.join(f"{m['agent']}:{m['name']}({m['size']})" for m in result['poles']))
     for t in result['trace']:

@@ -122,7 +122,7 @@ class Asker:
         self.saved, self.step, self.words = read_records(path), 0, None
 
     def __call__(self, row):
-        """row: action, before, predicted, holes → None / 'q' / 返事"""
+        """row: action, before, predicted, holes, flip → None / 'q' / 返事"""
         self.step += 1
         if self.step <= len(self.saved):
             old = self.saved[self.step - 1]
@@ -149,6 +149,8 @@ class Asker:
         big = [f'{k}{d * self.scale.get(k, 1):+.2g}' for k, d in change.items() if abs(d) >= NOTICE - EPS]
         small = sum(EPS < abs(d) < NOTICE - EPS for d in change.values())
         self.show('SIEの予測:', ' '.join(big) or '目立つ変化なし', f'(ほか小さな動き{small}個)' if small else '')
+        if row.get('flip'):
+            self.show('急に逆を向く手です。理由は言わず、見せる態度だけひっくり返す')
         if holes:
             self.show('空けてある所:', ' '.join(holes), '(相手には言わない。埋めてきたら書く。動きがなければ 名前+0)')
         if self.words and self.carry:

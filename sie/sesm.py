@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from .cli import load_case
 from .core import HoleError, check, distance
+from .flip import Flip, FlipError
 from .reply import Asker, OtherRun, open_holes, settle
 
 
@@ -87,11 +88,12 @@ def run(data, budget=12, threshold=.15, patience=2, feedback=None, learner=None,
         raise ValueError('Unknown guard variable')
     holes = data.get('holes', [])
     engine.check_holes(holes)
+    flip = Flip(engine, data.get('flips', []), data.get('pairs', []))
     memory, trace = [], []
     low = 0
     reason = 'budget_exhausted'
     for _ in range(budget):
-        moves, held = engine.with_holes(actions + engine.candidates(), holes)
+        moves, held = engine.with_holes(actions + engine.candidates() + flip.moves(engine.state.values), holes)
         ranked, rejected = engine.rank(moves)
         rejected += held
         if not ranked:
@@ -106,7 +108,7 @@ def run(data, budget=12, threshold=.15, patience=2, feedback=None, learner=None,
                    if getattr(e.action, op)]
             x['op:' + '+'.join(ops)] = 1.  # one feature per combination
             fear = guard.penalty(e.action)
-            base = e.score + .4*n - .25*(1-n) - fear
+            base = e.score + .4*n - .25*(1-n) - fear + flip.bonus(e.action)
             # Learned taste is capped and scaled by novelty, so a liked
             # operation cannot win again once its pattern has been seen.
             taste = max(-.3, min(.3, learner.predict(0., x)))
@@ -136,7 +138,7 @@ def run(data, budget=12, threshold=.15, patience=2, feedback=None, learner=None,
         after, answered = e.prediction.state, {}
         if reply:
             answer = reply(dict(action=e.action.name, before=old.values, predicted=after.values,
-                                holes=open_holes(after)))
+                                holes=open_holes(after), flip=e.action.flip))
             if answer == 'q':
                 row['held'] = 'stopped before a reply'
                 reason = 'user_stop'
@@ -156,6 +158,10 @@ def run(data, budget=12, threshold=.15, patience=2, feedback=None, learner=None,
                    after=engine.state.values, movement=movement, rating=None, **answered)
         if holes:
             row['open_holes'] = open_holes(engine.state)
+        if flip:
+            row['flip'] = e.action.flip or None
+            flip.done(e.action, engine.state.values)
+            row['stored'] = flip.stored(engine.state.values)
         if feedback:
             rating = feedback(row)
             if rating == 'q':
@@ -185,6 +191,7 @@ def main():
     p.add_argument('--reply', action='store_true', help='ask what the partner actually changed after every move')
     p.add_argument('--reply-log', type=Path, default=Path('replies.jsonl'))
     p.add_argument('--blank', nargs='+', metavar='VAR', help='variables a move may leave unsaid (adds to "holes" in the case)')
+    p.add_argument('--flip', nargs='+', metavar='VAR', help='variables that may suddenly be turned around once enough has built up (adds to "flips")')
     p.add_argument('--budget', type=int, default=12)
     p.add_argument('--threshold', type=float, default=.15)
     p.add_argument('--patience', type=int, default=2)
@@ -238,11 +245,13 @@ def main():
     data = json.loads(args.case.read_text(encoding='utf-8-sig'))
     if args.blank:
         data['holes'] = list(dict.fromkeys(data.get('holes', []) + args.blank))
+    if args.flip:
+        data['flips'] = list(dict.fromkeys(data.get('flips', []) + args.flip))
     asker = Asker(args.reply_log, locked=data.get('model', {}).get('locked', [])) if args.reply else None
     try:
         result = run(data, args.budget, args.threshold, args.patience, ask if args.rate else None,
                      learner, asker)
-    except (OtherRun, HoleError) as error:
+    except (OtherRun, HoleError, FlipError) as error:
         p.error(str(error))
     for r in result['trace']:
         print('実行' if r['executed'] else '保留', r['action'],

@@ -45,6 +45,8 @@ class Action:
     # Left unsaid: raises uncertainty, the opposite of observe. The partner
     # has to fill the hole; nothing in the simulator fills it.
     blank: Mapping[str, float] = field(default_factory=dict)
+    # Name of the variable this move suddenly turns around (see sie.flip).
+    flip: str = ''
     def __post_init__(self):
         check(self.echo)
 
