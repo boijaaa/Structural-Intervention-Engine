@@ -17,7 +17,7 @@ import json
 import re
 from dataclasses import replace
 
-from .core import check, unit
+from .core import HOLE, check, unit
 
 EPS = 1e-9
 NOTICE = .05   # これより小さい予測は、外れても数えない(0〜10の目盛りで0.5)
@@ -63,11 +63,17 @@ def check_reply(reply, values, locked=()):
         check(d, -1, 1)
 
 
+def open_holes(state):
+    """言わずに空けてある変数。"""
+    return sorted(k for k, u in state.uncertainty.items() if u >= HOLE)
+
+
 def settle(before, predicted, reply, locked=()):
     """返事を反映した状態と、予測との食い違いを返す。
 
     値は、返事に書かれた変数だけが動く。辺・枠・不確かさは打った手そのものなので、
-    予測どおりに変わる。"""
+    予測どおりに変わる。穴(言わずに空けた変数)には予測がないので、外れには数えず、
+    返事に出てきたら埋まったとみなして閉じる。"""
     if reply is None:
         return predicted, dict(reply=None)
     check_reply(reply, before.values, locked)
@@ -75,14 +81,19 @@ def settle(before, predicted, reply, locked=()):
     for k, d in reply['actual'].items():
         values[k] = unit(values[k] + d)
 
+    holes = open_holes(predicted)
+    filled = {k: reply['actual'][k] for k in holes if k in reply['actual']}
+    uncertainty = {k: 0. if k in filled else u for k, u in predicted.uncertainty.items()}
+
     def signs(after, least):
         return {k: 1 if after[k] > v else -1 for k, v in before.values.items()
-                if abs(after[k] - v) >= least}
+                if k not in holes and abs(after[k] - v) >= least}
     want, got = signs(predicted.values, NOTICE - EPS), signs(values, EPS)
-    return replace(predicted, values=values), dict(
+    return replace(predicted, values=values, uncertainty=uncertainty), dict(
         reply=reply, predicted=predicted.values,
         missed=sorted(k for k in want if got.get(k) != want[k]),   # 予測どおりに動かなかった
-        extra=sorted(k for k in got if k not in want))             # 予測になかった動き
+        extra=sorted(k for k in got if k not in want),             # 予測になかった動き
+        filled=filled)                                             # 相手が自分で埋めた穴
 
 
 def read_records(path):
@@ -108,7 +119,7 @@ class Asker:
         self.saved, self.step, self.words = read_records(path), 0, None
 
     def __call__(self, row):
-        """row: action, before, predicted → None / 'q' / 返事"""
+        """row: action, before, predicted, holes → None / 'q' / 返事"""
         self.step += 1
         if self.step <= len(self.saved):
             old = self.saved[self.step - 1]
@@ -130,10 +141,13 @@ class Asker:
 
     def ask(self, row):
         self.show(f"\n{self.step}手目: {row['action']}")
-        change = {k: row['predicted'][k] - v for k, v in row['before'].items()}
+        holes = row.get('holes', [])
+        change = {k: row['predicted'][k] - v for k, v in row['before'].items() if k not in holes}
         big = [f'{k}{d * self.scale.get(k, 1):+.2g}' for k, d in change.items() if abs(d) >= NOTICE - EPS]
         small = sum(EPS < abs(d) < NOTICE - EPS for d in change.values())
         self.show('SIEの予測:', ' '.join(big) or '目立つ変化なし', f'(ほか小さな動き{small}個)' if small else '')
+        if holes:
+            self.show('空けてある所:', ' '.join(holes), '(相手には言わない。埋めてきたら書く。動きがなければ 名前+0)')
         if self.words:
             self.show(f'前に拾った言葉: 「{self.words}」')
         while True:

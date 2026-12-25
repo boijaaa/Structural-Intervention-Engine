@@ -3,8 +3,8 @@ import argparse
 import json
 from pathlib import Path
 from .cli import load_case
-from .core import check, distance
-from .reply import Asker, OtherRun, settle
+from .core import HoleError, check, distance
+from .reply import Asker, OtherRun, open_holes, settle
 
 
 def pattern(before, result):
@@ -31,8 +31,9 @@ def changes_between(before, after):
     for key in before.values:
         if before.frame.get(key, 1) != after.frame.get(key, 1):
             parts.add(('frame', key, str(after.frame.get(key, 1))))
-        if before.uncertainty.get(key, 0) != after.uncertainty.get(key, 0):
-            parts.add(('observe', key))
+        known, left = before.uncertainty.get(key, 0), after.uncertainty.get(key, 0)
+        if known != left:
+            parts.add(('observe' if left < known else 'blank', key))
     return parts
 
 
@@ -84,11 +85,15 @@ def run(data, budget=12, threshold=.15, patience=2, feedback=None, learner=None,
     guard = Guard(data.get('guard'))
     if not set(guard.echo) <= set(engine.state.values):
         raise ValueError('Unknown guard variable')
+    holes = data.get('holes', [])
+    engine.check_holes(holes)
     memory, trace = [], []
     low = 0
     reason = 'budget_exhausted'
     for _ in range(budget):
-        ranked, rejected = engine.rank(actions + engine.candidates())
+        moves, held = engine.with_holes(actions + engine.candidates(), holes)
+        ranked, rejected = engine.rank(moves)
+        rejected += held
         if not ranked:
             reason = 'no_feasible_candidate'
             break
@@ -97,7 +102,7 @@ def run(data, budget=12, threshold=.15, patience=2, feedback=None, learner=None,
             parts = pattern(engine.state, e)
             n = novelty(parts, memory)
             x = dict(e.metrics, structural=n)
-            ops = [op for op in ('connect', 'disconnect', 'deltas', 'reframe', 'observe')
+            ops = [op for op in ('connect', 'disconnect', 'deltas', 'reframe', 'observe', 'blank')
                    if getattr(e.action, op)]
             x['op:' + '+'.join(ops)] = 1.  # one feature per combination
             fear = guard.penalty(e.action)
@@ -130,7 +135,8 @@ def run(data, budget=12, threshold=.15, patience=2, feedback=None, learner=None,
         old = engine.state
         after, answered = e.prediction.state, {}
         if reply:
-            answer = reply(dict(action=e.action.name, before=old.values, predicted=after.values))
+            answer = reply(dict(action=e.action.name, before=old.values, predicted=after.values,
+                                holes=open_holes(after)))
             if answer == 'q':
                 row['held'] = 'stopped before a reply'
                 reason = 'user_stop'
@@ -148,6 +154,8 @@ def run(data, budget=12, threshold=.15, patience=2, feedback=None, learner=None,
             memory.append(parts)
         row.update(executed=True, pattern=sorted(parts), before=old.values,
                    after=engine.state.values, movement=movement, rating=None, **answered)
+        if holes:
+            row['open_holes'] = open_holes(engine.state)
         if feedback:
             rating = feedback(row)
             if rating == 'q':
@@ -176,6 +184,7 @@ def main():
     p.add_argument('--log', type=Path, default=Path('ratings.jsonl'))
     p.add_argument('--reply', action='store_true', help='ask what the partner actually changed after every move')
     p.add_argument('--reply-log', type=Path, default=Path('replies.jsonl'))
+    p.add_argument('--blank', nargs='+', metavar='VAR', help='variables a move may leave unsaid (adds to "holes" in the case)')
     p.add_argument('--budget', type=int, default=12)
     p.add_argument('--threshold', type=float, default=.15)
     p.add_argument('--patience', type=int, default=2)
@@ -227,15 +236,18 @@ def main():
                 return int(answer)
 
     data = json.loads(args.case.read_text(encoding='utf-8-sig'))
+    if args.blank:
+        data['holes'] = list(dict.fromkeys(data.get('holes', []) + args.blank))
     asker = Asker(args.reply_log, locked=data.get('model', {}).get('locked', [])) if args.reply else None
     try:
         result = run(data, args.budget, args.threshold, args.patience, ask if args.rate else None,
                      learner, asker)
-    except OtherRun as error:
+    except (OtherRun, HoleError) as error:
         p.error(str(error))
     for r in result['trace']:
         print('実行' if r['executed'] else '保留', r['action'],
-              '新規性', round(r['features']['structural'], 3), '予測値', round(r['score'], 3))
+              '新規性', round(r['features']['structural'], 3), '予測値', round(r['score'], 3),
+              *(['埋まった', *r['filled']] if r.get('filled') else []))
     print(result['stop_reason'], '学習件数', learner.count)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf8')
 

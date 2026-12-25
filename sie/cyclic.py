@@ -36,8 +36,8 @@ import random
 from pathlib import Path
 
 from .cli import load_case
-from .core import distance
-from .reply import Asker, OtherRun, settle
+from .core import HoleError, distance
+from .reply import Asker, OtherRun, open_holes, settle
 from .sesm import Guard, Learner, changes_between, novelty, pattern
 
 DEFAULTS = dict(
@@ -309,6 +309,8 @@ def run(data, poles=None, agents=None, pairs=None, budget=12, seed=0, tau=.5,
     engine, actions = load_case(data)
     guard = Guard(data.get('guard'))
     pairs = data.get('pairs', []) if pairs is None else pairs
+    holes = data.get('holes', [])
+    engine.check_holes(holes)
     names = set(engine.state.values)
     if any({p['belief'], p['truth']} - names for p in pairs):
         raise ValueError('unknown pair variable')
@@ -326,7 +328,9 @@ def run(data, poles=None, agents=None, pairs=None, budget=12, seed=0, tau=.5,
     memory, trace, stops, gaps = [], [], [0] * K, []
     inject, reason = False, 'budget_exhausted'
     for _ in range(budget):
-        ranked, rejected = engine.rank(actions + engine.candidates())
+        moves, held = engine.with_holes(actions + engine.candidates(), holes)
+        ranked, rejected = engine.rank(moves)
+        rejected += held
         if not ranked:
             reason = 'no_feasible_candidate'
             break
@@ -342,7 +346,7 @@ def run(data, poles=None, agents=None, pairs=None, budget=12, seed=0, tau=.5,
             fear = guard.penalty(e.action)
             base = e.score + .4 * n - .25 * (1 - n) - fear
             x = dict(e.metrics, structural=n)
-            ops = [op for op in ('connect', 'disconnect', 'deltas', 'reframe', 'observe')
+            ops = [op for op in ('connect', 'disconnect', 'deltas', 'reframe', 'observe', 'blank')
                    if getattr(e.action, op)]
             x['op:' + '+'.join(ops)] = 1.
             taste = max(-.3, min(.3, learner.predict(0., x)))
@@ -366,7 +370,8 @@ def run(data, poles=None, agents=None, pairs=None, budget=12, seed=0, tau=.5,
         old = engine.state
         after, answered = e.prediction.state, {}
         if reply:
-            answer = reply(dict(action=e.action.name, before=old.values, predicted=after.values))
+            answer = reply(dict(action=e.action.name, before=old.values, predicted=after.values,
+                                holes=open_holes(after)))
             if answer == 'q':
                 reason = 'user_stop'
                 break
@@ -399,6 +404,8 @@ def run(data, poles=None, agents=None, pairs=None, budget=12, seed=0, tau=.5,
                           before=old.values, after=engine.state.values,
                           movement=distance(old, engine.state), pattern=sorted(happened),
                           rejected=rejected, **answered, **info))
+        if holes:
+            trace[-1]['open_holes'] = open_holes(engine.state)
     return dict(stop_reason=reason, steps=sum(t['executed'] for t in trace), poles=meta,
                 seed=seed, trace=trace)
 
@@ -414,6 +421,7 @@ def main(selector=Selector, description='Cyclic Priority Dynamics over SIE',
     p.add_argument('--eps-c', type=float, default=.05)
     p.add_argument('--reply', action='store_true', help='ask what the partner actually changed after every move')
     p.add_argument('--reply-log', type=Path, default=Path('replies.jsonl'))
+    p.add_argument('--blank', nargs='+', metavar='VAR', help='variables a move may leave unsaid (adds to "holes" in the case)')
     p.add_argument('--output', type=Path, default=Path(output))
     a = p.parse_args()
     if a.output.resolve() == a.case.resolve():
@@ -433,18 +441,21 @@ def main(selector=Selector, description='Cyclic Priority Dynamics over SIE',
         if any(scale[q['belief']] != scale[q['truth']] for q in data.get('pairs', [])):
             p.error('pair variables must share a scale')
         data = case
+    if a.blank:
+        data['holes'] = list(dict.fromkeys(data.get('holes', []) + a.blank))
     asker = Asker(a.reply_log, scale, data.get('model', {}).get('locked', [])) if a.reply else None
     try:
         result = run(data, poles, agents, budget=a.budget, seed=a.seed, tau=a.tau, eps_c=a.eps_c,
                      selector=selector, reply=asker)
-    except OtherRun as error:
+    except (OtherRun, HoleError) as error:
         p.error(str(error))
     print('極', ' / '.join(f"{m['agent']}:{m['name']}({m['size']})" for m in result['poles']))
     for t in result['trace']:
         if t['executed']:
             print('実行', t['action'], '極', t['pole'], '新規性', t['structural'],
                   'P最大', max(t['P']), t['mode'], '切った', len(t['cut']),
-                  '注入' if t['warning'] else '')
+                  '注入' if t['warning'] else '',
+                  *(['埋まった', *t['filled']] if t.get('filled') else []))
         else:
             print('保留', '切った', len(t['cut']))
     print(result['stop_reason'], 'seed', a.seed)

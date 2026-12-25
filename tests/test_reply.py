@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from sie import beats, cyclic, lunation, sesm
-from sie.core import State
+from sie.core import Action, Edge, Explorer, HoleError, Model, State
 from sie.reply import Asker, OtherRun, parse, settle
 
 ROOT = Path(__file__).parents[1]
@@ -128,6 +128,75 @@ class Ask(unittest.TestCase):
             self.assertEqual(second['trace'][0], first['trace'][0])
             with self.assertRaisesRegex(OtherRun, '別の条件'):
                 cyclic.run(case, poles, agents, seed=2, reply=Asker(log, scale, show=show))
+
+
+class Holes(unittest.TestCase):
+    HOLES = ['a.sincerity', 'b.readiness']
+
+    def play(self, reply, holes=None):
+        case, poles, agents = story()
+        case['holes'] = self.HOLES if holes is None else holes
+        for run in (cyclic.run, lunation.run):
+            yield [t for t in run(case, poles, agents, seed=1, reply=reply)['trace'] if t['executed']]
+
+    def test_blank_is_the_opposite_of_observe(self):
+        engine = Explorer(Model(State({'x': .5, 'y': .5}, (Edge('x', 'y', .5),), {'x': .2})))
+        after = engine.predict(Action('m', {'y': .1}, blank={'x': 1.})).state
+        self.assertEqual(after.uncertainty['x'], 1.)
+        self.assertEqual(after.values['x'], .5)
+
+    def test_opening_scores_by_how_far_it_would_ripple(self):
+        engine = Explorer(Model(State({'x': .5, 'y': .5, 'z': .5},
+                                      (Edge('x', 'y', .8), Edge('y', 'z', .8)))))
+        self.assertGreater(engine.reach('x'), engine.reach('y'))
+        self.assertGreater(engine.reach('y'), engine.reach('z'))
+        plain, holed = (engine.evaluate(Action('m', {'z': .1}, blank=b)) for b in ({}, {'x': 1.}))
+        self.assertNotIn('opening', plain.metrics)
+        self.assertAlmostEqual(holed.metrics['opening'], engine.reach('x'))
+        self.assertGreater(holed.score, plain.score)
+
+    def test_a_filled_hole_closes_and_can_be_opened_again(self):
+        def fill(row):
+            return {'actual': {h: .1 if row['before'][h] < .9 else -.1 for h in row['holes']}}
+        for done in self.play(fill):
+            opened = [t['action'].split(' ?')[1] for t in done if ' ?' in t['action']]
+            self.assertGreater(len(opened), len(set(opened)))
+            for t in done:
+                self.assertEqual(t['open_holes'], [])
+                if ' ?' in t['action']:
+                    self.assertIn(t['action'].split(' ?')[1], t['filled'])
+
+    def test_an_ignored_hole_stays_open_and_is_never_stated(self):
+        actions = load('operator_and_mark.json')['actions']
+        for reply in (lambda row: {'actual': {}}, None):
+            for done in self.play(reply):
+                opened = set()
+                for t in done:
+                    name, _, hole = t['action'].partition(' ?')
+                    said = set(actions[name]['changes']) if name in actions else {name.rsplit(':', 1)[0]}
+                    self.assertFalse(said & opened, t['action'])
+                    opened |= {hole} - {''}
+                    self.assertEqual(t['open_holes'], sorted(opened))
+
+    def test_a_hole_is_neither_missed_nor_extra(self):
+        before = State({'x': .5, 'y': .5})
+        predicted = State({'x': .8, 'y': .5}, uncertainty={'x': 1.})
+        info = settle(before, predicted, {'actual': {}})[1]
+        self.assertEqual((info['missed'], info['extra'], info['filled']), ([], [], {}))
+        after, info = settle(before, predicted, {'actual': {'x': 0.}})
+        self.assertEqual((info['filled'], after.uncertainty['x']), ({'x': 0.}, 0.))
+
+    def test_unknown_and_locked_holes(self):
+        for hole in ('nobody', 'org.side_op'):
+            with self.assertRaises(HoleError):
+                list(self.play(None, [hole]))
+
+    def test_sesm_stops_with_holes(self):
+        case = dict(load('domain_transfer.json'), holes=['technical_debt'])
+        for reply in (None, lambda row: {'actual': {h: .1 for h in row['holes']}}):
+            result = sesm.run(case, 50, reply=reply)
+            self.assertEqual(result['stop_reason'], 'exploration_saturated')
+            self.assertTrue(any(t['executed'] and ' ?' in t['action'] for t in result['trace']))
 
 
 class Generated(unittest.TestCase):

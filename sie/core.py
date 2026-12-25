@@ -1,8 +1,10 @@
 """Deterministic, domain-independent intervention and exploration prototype."""
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from collections import Counter
 from math import isfinite
 from typing import Mapping
+
+HOLE = .5  # uncertainty from which a variable counts as an open hole
 
 def unit(x):
     return min(1.0, max(0.0, x))
@@ -16,6 +18,9 @@ def signed(d):
     """Two decimals when that is exact, otherwise every digit."""
     short = f"{d:+.2f}"
     return short if float(short) == d else f"{d:+}"
+
+class HoleError(ValueError):
+    """A variable that cannot be left unsaid."""
 
 @dataclass(frozen=True)
 class Edge:
@@ -37,6 +42,9 @@ class Action:
     observe: Mapping[str, float] = field(default_factory=dict)
     # How likely someone reacts to this move (0 = nobody, 1 = surely).
     echo: float = 0.
+    # Left unsaid: raises uncertainty, the opposite of observe. The partner
+    # has to fill the hole; nothing in the simulator fills it.
+    blank: Mapping[str, float] = field(default_factory=dict)
     def __post_init__(self):
         check(self.echo)
 
@@ -83,10 +91,11 @@ class Weights:
     fidelity: float = .25
     cost: float = .10
     repetition: float = .20
+    opening: float = .15
     def __post_init__(self):
         for v in vars(self).values():
             check(v)
-        if sum(vars(self).values()) == 0:
+        if sum(v for k, v in vars(self).items() if k != 'opening') == 0:
             raise ValueError("All weights are zero")
 
 @dataclass(frozen=True)
@@ -129,10 +138,12 @@ class Explorer:
         m, s = self.model, self.state
         names = set(s.values)
         check(action.cost)
-        if not (set(action.deltas)|set(action.reframe)|set(action.observe)) <= names:
+        if not (set(action.deltas)|set(action.reframe)|set(action.observe)|set(action.blank)) <= names:
             raise ValueError("Unknown action variable")
         if set(action.deltas) & m.locked:
             raise ValueError("Direct intervention on locked variable")
+        if set(action.blank) & m.locked:
+            raise ValueError("A locked variable cannot be a hole: nobody could fill it")
         if m.manipulable and not set(action.deltas) <= set(m.manipulable):
             raise ValueError("Variable is not directly manipulable")
         edges = {(e.source,e.target):e for e in s.edges}
@@ -150,6 +161,8 @@ class Explorer:
             frame[k] = check(v)
         for k,v in action.observe.items():
             uncertainty[k] = max(0., uncertainty.get(k,0)-check(v))
+        for k,v in action.blank.items():
+            uncertainty[k] = unit(uncertainty.get(k,0)+check(v))
         values = dict(s.values)
         for k,v in action.deltas.items():
             values[k] = unit(values[k]+check(v,-1,1))
@@ -175,7 +188,8 @@ class Explorer:
         prediction = self.predict(action)
         s, p = self.state, prediction.state
         novelty = min(distance(p,h) for h in self.history)
-        information = sum(s.uncertainty.get(k,0)-p.uncertainty.get(k,0) for k in s.values)/len(s.values)
+        learned = {k: s.uncertainty.get(k,0)-p.uncertainty.get(k,0) for k in s.values}
+        information = sum(max(0., d) for d in learned.values())/len(s.values)
         impact = sum(max(abs(t[k]-s.values[k]) for t in prediction.trajectory) for k in s.values)/len(s.values)
         protection = self.model.protected
         fidelity = 1-sum(w*abs(p.values[k]-self.model.initial.values[k]) for k,w in protection.items())/max(1,sum(protection.values()))
@@ -187,14 +201,59 @@ class Explorer:
         metrics = dict(novelty=novelty, information=information, propagation=propagation,
                        fidelity=fidelity, cost=action.cost, repetition=repetition)
         w = self.weights
+        opening = 0.
+        if action.blank:
+            # A hole is worth as much as the story would move if it were filled.
+            opening = sum(-d*self.reach(k) for k,d in learned.items() if d < 0)
+            metrics['opening'] = opening
         # Fidelity is a penalty relative to perfect preservation, so no-op
         # candidates do not get an automatic positive reward.
         score = w.novelty*novelty+w.information*information+w.propagation*propagation-w.fidelity*(1-fidelity)-w.cost*action.cost-w.repetition*repetition
+        if action.blank:
+            score += w.opening*opening
         return Evaluation(action,prediction,metrics,score)
 
     @staticmethod
     def signature(a):
-        return (tuple(sorted(a.deltas.items())), tuple(sorted((e.source,e.target,e.weight) for e in a.connect)), tuple(sorted(a.disconnect)), tuple(sorted(a.reframe.items())),tuple(sorted(a.observe.items())))
+        return (tuple(sorted(a.deltas.items())), tuple(sorted((e.source,e.target,e.weight) for e in a.connect)), tuple(sorted(a.disconnect)), tuple(sorted(a.reframe.items())),tuple(sorted(a.observe.items())),tuple(sorted(a.blank.items())))
+
+    def reach(self, name, push=.25):
+        """How far filling this variable would ripple: mean peak change of all
+        variables per unit of push, averaged over both directions."""
+        values, total, sides = self.state.values, 0., 0
+        free = replace(self.model, manipulable=())
+        probe = Explorer(free, self.weights)
+        probe.state = self.state
+        for d in (-push, push):
+            moved = abs(unit(values[name]+d)-values[name])
+            if moved < 1e-9:
+                continue
+            path = probe.predict(Action(name, {name: d})).trajectory
+            total += sum(max(abs(t[k]-values[k]) for t in path) for k in values)/len(values)/moved
+            sides += 1
+        return total/sides if sides else 0.
+
+    def with_holes(self, actions, holes):
+        """Moves to consider when some variables may be left unsaid.
+
+        Every move also gets a version with one hole. Until the partner fills
+        an open hole, moves that would state it are held back. Returns the
+        moves and the names of those held back."""
+        is_open = {h for h in holes if self.state.uncertainty.get(h, 0) >= HOLE}
+        def says(a):
+            return set(a.deltas) | set(a.observe)
+        free = [a for a in actions if not says(a) & is_open]
+        held = [(a.name, "States an open hole") for a in actions if says(a) & is_open]
+        return free + [replace(a, name=f"{a.name} ?{h}", blank={h: 1.})
+                       for h in holes if h not in is_open
+                       for a in free if h not in says(a) and not a.blank], held
+
+    def check_holes(self, holes):
+        for h in holes:
+            if h not in self.state.values:
+                raise HoleError(f"知らない変数は穴にできません: {h}")
+            if h in self.model.locked:
+                raise HoleError(f"固定された変数は穴にできません(相手が埋められないため): {h}")
 
     def candidates(self, step=.25):
         check(step,1e-8,1)
