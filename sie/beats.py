@@ -8,14 +8,21 @@ order; to_case() turns the state just before a beat into an SIE case for
 sie.cli and sie.sesm. The coded values are reviewable candidates, not
 observations, and nothing here infers them from text.
 
+A beat's "generated" holds what an AI actually did with the instruction, coded
+by hand in the same units: {"by": "model name", "actual": {"b.lack": 2},
+"words": "a phrase worth picking up"}. null means no reply yet. By default
+replay() and to_case() keep using the coded actual changes; with generated=True
+(--generated) a filled reply takes their place.
+
 Source text never goes into a public dataset. Quotes, landings, key lines,
 delegated instructions and notes live in a separate evidence file that stays
 out of the repository: split() takes the text out, attach() merges it back for
-review.
+review. The words of a reply are treated the same way.
 
     python -m sie.beats examples/operator_and_mark.json -o review.md
     python -m sie.beats examples/operator_and_mark.json --evidence private.json --source outline.txt -o review.md
     python -m sie.beats examples/operator_and_mark.json --case 30 -o case30.json
+    python -m sie.beats full.json --generated --case 30 -o case30.json
     python -m sie.beats full.json --split public.json private.json
 """
 import argparse
@@ -64,6 +71,16 @@ def _quotes(beat):
         yield beat['delegation']['text']
 
 
+def _generated(beat):
+    """The coded reply of the AI, or an empty dict when there is none yet."""
+    return beat.get('generated') or {}
+
+
+def _changes(beat, generated=False):
+    reply = _generated(beat)
+    return reply['actual'] if generated and reply else beat.get('actual', {})
+
+
 def operations_at(data, beat):
     """Who works on whom in this beat: the beat's own list or the default."""
     return beat.get('operations', data.get('default_operations', []))
@@ -77,6 +94,8 @@ def text_fields(data):
         found += [f'{where}: {field}' for field in TEXT_FIELDS if field in beat]
         if 'text' in beat.get('delegation', {}):
             found.append(f'{where}: delegation.text')
+        if 'words' in _generated(beat):
+            found.append(f'{where}: generated.words')
         found += [f'{where}: readings[{i}].evidence'
                   for i, r in enumerate(beat.get('readings', [])) if 'evidence' in r]
     return found
@@ -90,6 +109,8 @@ def split(data):
         entry = {field: beat.pop(field) for field in TEXT_FIELDS if field in beat}
         if 'text' in beat.get('delegation', {}):
             entry['delegation'] = beat['delegation'].pop('text')
+        if 'words' in _generated(beat):
+            entry['generated'] = beat['generated'].pop('words')
         quotes = [r.pop('evidence', None) for r in beat.get('readings', [])]
         if any(q is not None for q in quotes):
             entry['readings'] = quotes
@@ -115,6 +136,10 @@ def attach(data, private):
             if 'delegation' not in beat:
                 raise ValueError(f'beat {beat_id}: delegation text without a delegation')
             beat['delegation']['text'] = entry['delegation']
+        if 'generated' in entry:
+            if not _generated(beat):
+                raise ValueError(f'beat {beat_id}: reply words without a reply')
+            beat['generated']['words'] = entry['generated']
         quotes = entry.get('readings', [])
         if len(quotes) > len(beat.get('readings', [])):
             raise ValueError(f'beat {beat_id}: more reading quotes than readings')
@@ -273,8 +298,18 @@ def validate(data, source=None, require_evidence=False):
             bad(where, 'unknown delegation type')
         if beat.get('review', 'unreviewed') not in REVIEWS:
             bad(where, 'unknown review state')
-        if beat.get('generated') is not None and not isinstance(beat['generated'], dict):
+        reply = beat.get('generated')
+        if reply is not None and not isinstance(reply, dict):
             bad(where, 'generated must be null or an object')
+        elif reply is not None:
+            if 'actual' not in reply:
+                bad(where, 'generated needs actual ({} when nothing moved)')
+            changes(where + ' generated', reply.get('actual', {}))
+            for name in sorted(set(reply) - {'by', 'actual', 'words'}):
+                bad(where, f'generated: unknown field {name}')
+            for name in ('by', 'words'):
+                if name in reply and (not isinstance(reply[name], str) or not reply[name]):
+                    bad(where, f'generated: {name} must be a non-empty string')
         if not isinstance(beat.get('evidence', []), list):
             bad(where, 'evidence must be a list of quotes')
         if require_evidence and not beat.get('evidence'):
@@ -287,20 +322,22 @@ def validate(data, source=None, require_evidence=False):
     return problems
 
 
-def replay(data):
+def replay(data, generated=False):
     """Add the coded actual changes in order. One row per beat.
+
+    With generated=True a beat whose reply is filled in uses the reply instead.
 
     Each row has the levels before and after the beat, the variables that had
     to be clamped to the scale, the belief-minus-truth gaps after the beat, and
     for interventions the expected variables whose sign the result missed."""
     scale = _scale(data)
     levels = {k: v['initial'] for k, v in data['variables'].items()}
-    actual = {b['id']: b.get('actual', {}) for b in data['beats']}
+    actual = {b['id']: _changes(b, generated) for b in data['beats']}
     rows = []
     for beat in data['beats']:
         before = dict(levels)
         clamped = []
-        for k, d in beat.get('actual', {}).items():
+        for k, d in actual[beat['id']].items():
             raw = levels[k] + d
             levels[k] = min(scale[k], max(0, raw))
             if levels[k] != raw:
@@ -315,7 +352,7 @@ def replay(data):
     return rows
 
 
-def to_case(data, beat_id):
+def to_case(data, beat_id, generated=False):
     """SIE case for the state just before the named beat.
 
     Levels become level/max, action changes become change/max. The vocabulary
@@ -325,7 +362,7 @@ def to_case(data, beat_id):
         raise ValueError(f'unknown beat {beat_id}')
     index = ids.index(beat_id)
     beat = data['beats'][index]
-    before = replay(data)[index]['before']
+    before = replay(data, generated)[index]['before']
     scale = _scale(data)
     locked = set(data.get('locked', []))
     actions, manipulable = [], set()
@@ -346,12 +383,12 @@ def to_case(data, beat_id):
                      'operations': copy.deepcopy(operations_at(data, beat))}}
 
 
-def report(data, quotes_checked=False):
+def report(data, quotes_checked=False, generated=False):
     """Markdown review sheet in Japanese."""
     variables, actions = data['variables'], data['actions']
     actors, rules = data.get('actors', {}), data.get('rules', {})
     pairs = data.get('pairs', [])
-    beats, rows = data['beats'], replay(data)
+    beats, rows = data['beats'], replay(data, generated)
 
     def name(k):
         return variables[k].get('label', k)
@@ -382,6 +419,10 @@ def report(data, quotes_checked=False):
            f"- 番号：{len(beats)}件(" + '、'.join(f'{KINDS[k]}{n}' for k, n in kinds.items()) + ')',
            f'- 確認済み：{confirmed}/{len(beats)}',
            f'- 引用：{quotes}']
+    replied = sum(bool(_generated(b)) for b in beats)
+    if replied:
+        source = 'AIの返事(ない番号は符号化した実際)' if generated else '符号化した実際'
+        out += [f'- AIの返事：{replied}/{len(beats)}', f'- ズレと外れの計算：{source}']
     if roles:
         out.append(f"- 仕掛けの向き：{roles.get('operator', 'operator')}→{roles.get('mark', 'mark')}")
     out.append('')
@@ -414,6 +455,12 @@ def report(data, quotes_checked=False):
             where = f"(結果は{beat['result_in']}番)" if 'result_in' in beat else ''
             out.append(f"- 期待{basis}{where}：{listing(beat['expected'])}")
         out.append(f"- 実際：{listing(beat.get('actual', {}))}")
+        if _generated(beat):
+            reply = beat['generated']
+            by = f"({reply['by']})" if 'by' in reply else ''
+            out.append(f"- AIの返事{by}：{listing(reply['actual'])}")
+            if 'words' in reply:
+                out.append(f"- 拾った言葉：「{reply['words']}」")
         if row['misses']:
             out.append('- 外れ：' + '、'.join(name(k) for k in row['misses']))
         if row['clamped']:
@@ -443,6 +490,8 @@ def main(argv=None):
     p.add_argument('data', type=Path)
     p.add_argument('--evidence', type=Path, help='private evidence file to attach (keep it out of the repository)')
     p.add_argument('--source', type=Path, help='outline text to match quotes against (not stored)')
+    p.add_argument('--generated', action='store_true',
+                   help="use the AI's coded replies instead of the coded actual changes where filled in")
     p.add_argument('--case', help='export the SIE case for the state just before this beat')
     p.add_argument('--split', nargs=2, type=Path, metavar=('PUBLIC', 'PRIVATE'),
                    help='write the dataset without source text, and the text, to two new files')
@@ -476,12 +525,12 @@ def main(argv=None):
         return 0
     if args.case is not None:
         try:
-            text = json.dumps(to_case(data, args.case), ensure_ascii=False, indent=2) + '\n'
+            text = json.dumps(to_case(data, args.case, args.generated), ensure_ascii=False, indent=2) + '\n'
         except ValueError as error:
             print(error, file=sys.stderr)
             return 2
     else:
-        text = report(data, source is not None) + '\n'
+        text = report(data, source is not None, args.generated) + '\n'
     if args.output:
         args.output.write_text(text, encoding='utf-8')
     else:

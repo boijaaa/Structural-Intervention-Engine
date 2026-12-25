@@ -10,6 +10,11 @@ dist/
 /ratings.jsonl
 /run*.json
 /result.json
+/cyclic_trace.json
+/lunation_trace.json
+
+# replies hold the partner's words (never commit these)
+/replies*.jsonl
 
 # sie.beats: files that hold source text or quotes (never commit these)
 /private.json

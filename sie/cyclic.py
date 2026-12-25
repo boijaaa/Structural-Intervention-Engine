@@ -37,7 +37,8 @@ from pathlib import Path
 
 from .cli import load_case
 from .core import distance
-from .sesm import Guard, Learner, novelty, pattern
+from .reply import Asker, OtherRun, settle
+from .sesm import Guard, Learner, changes_between, novelty, pattern
 
 DEFAULTS = dict(
     alpha=.015,            # reinforcement of the drawn pole (01)
@@ -301,7 +302,7 @@ def poles_from_beats(beats_data, tau=.5):
 
 def run(data, poles=None, agents=None, pairs=None, budget=12, seed=0, tau=.5,
         eps_c=.05, window=3, stop_share=.5, learner=None, params=None,
-        selector=Selector):
+        selector=Selector, reply=None):
     if budget < 0 or not 0 < stop_share <= 1 or window < 1:
         raise ValueError('invalid settings')
     learner = learner or Learner()
@@ -362,16 +363,28 @@ def run(data, poles=None, agents=None, pairs=None, budget=12, seed=0, tau=.5,
         inject = False
         best = max(fresh[k], key=lambda r: (r['score'], r['e'].action.name))
         e = best['e']
+        old = engine.state
+        after, answered = e.prediction.state, {}
+        if reply:
+            answer = reply(dict(action=e.action.name, before=old.values, predicted=after.values))
+            if answer == 'q':
+                reason = 'user_stop'
+                break
+            after, answered = settle(old, after, answer, engine.model.locked)
         suppressed = 0.
         if cut:
             stops[k] += 1
             if sum(stops) >= 2 and stops[k] / sum(stops) > stop_share:
                 suppressed = sel.suppress(k)
-        old = engine.state
-        engine.state = e.prediction.state
+        engine.state = after
         engine.history.append(engine.state)
         engine.counts[engine.signature(e.action)] += 1
         memory.append(best['parts'])
+        happened = best['parts']
+        if answered.get('reply'):
+            # Remember the tried change and the one that came back.
+            happened = changes_between(old, engine.state)
+            memory.append(happened)
         c_after = closure(engine.state.values, pairs)
         if c_after is not None:
             gaps.append(c_after)
@@ -384,8 +397,8 @@ def run(data, poles=None, agents=None, pairs=None, budget=12, seed=0, tau=.5,
                           cut=cut, outside=outside, stop_counts=stops[:],
                           stop_suppressed=round(suppressed, 6), next_injection=inject,
                           before=old.values, after=engine.state.values,
-                          movement=distance(old, engine.state), pattern=sorted(best['parts']),
-                          rejected=rejected, **info))
+                          movement=distance(old, engine.state), pattern=sorted(happened),
+                          rejected=rejected, **answered, **info))
     return dict(stop_reason=reason, steps=sum(t['executed'] for t in trace), poles=meta,
                 seed=seed, trace=trace)
 
@@ -399,12 +412,16 @@ def main(selector=Selector, description='Cyclic Priority Dynamics over SIE',
     p.add_argument('--seed', type=int, default=0)
     p.add_argument('--tau', type=float, default=.5)
     p.add_argument('--eps-c', type=float, default=.05)
+    p.add_argument('--reply', action='store_true', help='ask what the partner actually changed after every move')
+    p.add_argument('--reply-log', type=Path, default=Path('replies.jsonl'))
     p.add_argument('--output', type=Path, default=Path(output))
     a = p.parse_args()
     if a.output.resolve() == a.case.resolve():
         p.error('case and output must be different files')
+    if a.reply and a.reply_log.resolve() in {a.case.resolve(), a.output.resolve()}:
+        p.error('--reply-log must differ from the other files')
     data = json.loads(a.case.read_text(encoding='utf-8-sig'))
-    poles = agents = None
+    poles = agents = scale = None
     if data.get('format', '').startswith('sie-beats'):
         if not a.beat:
             p.error('a sie-beats dataset needs --beat')
@@ -416,8 +433,12 @@ def main(selector=Selector, description='Cyclic Priority Dynamics over SIE',
         if any(scale[q['belief']] != scale[q['truth']] for q in data.get('pairs', [])):
             p.error('pair variables must share a scale')
         data = case
-    result = run(data, poles, agents, budget=a.budget, seed=a.seed, tau=a.tau, eps_c=a.eps_c,
-                 selector=selector)
+    asker = Asker(a.reply_log, scale, data.get('model', {}).get('locked', [])) if a.reply else None
+    try:
+        result = run(data, poles, agents, budget=a.budget, seed=a.seed, tau=a.tau, eps_c=a.eps_c,
+                     selector=selector, reply=asker)
+    except OtherRun as error:
+        p.error(str(error))
     print('極', ' / '.join(f"{m['agent']}:{m['name']}({m['size']})" for m in result['poles']))
     for t in result['trace']:
         if t['executed']:

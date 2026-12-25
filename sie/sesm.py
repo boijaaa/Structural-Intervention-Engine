@@ -4,11 +4,15 @@ import json
 from pathlib import Path
 from .cli import load_case
 from .core import check, distance
+from .reply import Asker, OtherRun, settle
 
 
 def pattern(before, result):
     """Directed, signed changes. Ignore action labels and step size."""
-    after = result.prediction.state
+    return changes_between(before, result.prediction.state)
+
+
+def changes_between(before, after):
     signs = {}
     for key, value in after.values.items():
         delta = value - before.values[key]
@@ -71,7 +75,8 @@ class Learner:
         self.count += 1
 
 
-def run(data, budget=12, threshold=.15, patience=2, feedback=None, learner=None):
+def run(data, budget=12, threshold=.15, patience=2, feedback=None, learner=None,
+        reply=None):
     if budget < 0 or patience < 1 or not -1 <= threshold <= 1:
         raise ValueError("invalid exploration settings")
     learner = learner or Learner()
@@ -123,13 +128,26 @@ def run(data, budget=12, threshold=.15, patience=2, feedback=None, learner=None)
             row['held'] = 'no structurally new candidate in the grace period'
             continue
         old = engine.state
-        engine.state = e.prediction.state
+        after, answered = e.prediction.state, {}
+        if reply:
+            answer = reply(dict(action=e.action.name, before=old.values, predicted=after.values))
+            if answer == 'q':
+                row['held'] = 'stopped before a reply'
+                reason = 'user_stop'
+                break
+            after, answered = settle(old, after, answer, engine.model.locked)
+        engine.state = after
         engine.history.append(engine.state)
         engine.counts[engine.signature(e.action)] += 1
         movement = distance(old, engine.state)
         memory.append(parts)
+        if answered.get('reply'):
+            # Both the change that was tried and the one that came back are
+            # now familiar; without the first, an ignored move would repeat.
+            parts = changes_between(old, engine.state)
+            memory.append(parts)
         row.update(executed=True, pattern=sorted(parts), before=old.values,
-                   after=engine.state.values, movement=movement, rating=None)
+                   after=engine.state.values, movement=movement, rating=None, **answered)
         if feedback:
             rating = feedback(row)
             if rating == 'q':
@@ -138,7 +156,7 @@ def run(data, budget=12, threshold=.15, patience=2, feedback=None, learner=None)
             if rating is not None:
                 learner.fit_one(base, x, rating)
                 row['rating'] = rating
-    return dict(stop_reason=reason, steps=len(memory), trace=trace,
+    return dict(stop_reason=reason, steps=sum(t['executed'] for t in trace), trace=trace,
                 ratings_seen=learner.count, weights=learner.weights.copy())
 
 
@@ -156,6 +174,8 @@ def main():
     p.add_argument('case', nargs='?', type=Path, default=Path('examples/explore.json'))
     p.add_argument('--rate', action='store_true')
     p.add_argument('--log', type=Path, default=Path('ratings.jsonl'))
+    p.add_argument('--reply', action='store_true', help='ask what the partner actually changed after every move')
+    p.add_argument('--reply-log', type=Path, default=Path('replies.jsonl'))
     p.add_argument('--budget', type=int, default=12)
     p.add_argument('--threshold', type=float, default=.15)
     p.add_argument('--patience', type=int, default=2)
@@ -163,6 +183,10 @@ def main():
     args = p.parse_args()
     if args.output.resolve() in {args.case.resolve(), args.log.resolve()} or args.log.resolve() == args.case.resolve():
         p.error("case, log and output must be different files")
+    if args.reply and args.rate:
+        p.error("--reply and --rate cannot be used together")
+    if args.reply and args.reply_log.resolve() in {args.case.resolve(), args.log.resolve(), args.output.resolve()}:
+        p.error("--reply-log must differ from the other files")
     # Create the folders first, so a long rating session is not lost at the end.
     for path in [args.output] + ([args.log] if args.rate else []):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -202,8 +226,13 @@ def main():
                     print(json.dumps(dict(row, rating=int(answer)), ensure_ascii=False), file=f)
                 return int(answer)
 
-    result = run(json.loads(args.case.read_text(encoding='utf-8-sig')),
-                 args.budget, args.threshold, args.patience, ask if args.rate else None, learner)
+    data = json.loads(args.case.read_text(encoding='utf-8-sig'))
+    asker = Asker(args.reply_log, locked=data.get('model', {}).get('locked', [])) if args.reply else None
+    try:
+        result = run(data, args.budget, args.threshold, args.patience, ask if args.rate else None,
+                     learner, asker)
+    except OtherRun as error:
+        p.error(str(error))
     for r in result['trace']:
         print('実行' if r['executed'] else '保留', r['action'],
               '新規性', round(r['features']['structural'], 3), '予測値', round(r['score'], 3))

@@ -134,6 +134,40 @@ python -m sie.lunation examples/operator_and_mark.json --beat 30
 見つける変化の種類は増えません。極が2つしかない小さな例では、1周する前に新しい手が尽きるので差は出ません。
 比べた大きい例は1つだけです。
 
+## 相手の返事を入れる（--reply）
+
+ふだんのSIEは、自分の予測を次の手の出発点にします。`--reply` を付けると、手を選ぶたびに止まって、
+相手（LLMなど）に投げた結果を聞きます。答えた変化が、予測の代わりに次の出発点になります。
+
+```sh
+python -m sie.cyclic examples/operator_and_mark.json --beat 30 --reply
+python -m sie.lunation examples/operator_and_mark.json --beat 30 --reply
+python -m sie.sesm examples/domain_transfer.json --reply
+```
+
+| 入力 | 意味 |
+|---|---|
+| `b.lack+2 b.expectation-1` | 動いた変数と、向きと大きさ |
+| `b.lack+2 # 拾った言葉` | `#` の後ろは、次の手のときにもう一度見せる |
+| `0` | 何も動かなかった |
+| Enter | 返事なし（予測のまま進む） |
+| `q` | 終了 |
+
+- 大きさは、SIEのケースなら 0〜1 の幅、`--beat` なら元の目盛り（多くは0〜10）です
+- 予測どおりに動かなかった変数は `missed`、予測になかった動きは `extra` として結果に残ります。0.05（0〜10の目盛りで0.5）より小さい予測は数えません
+- 試した変化と、実際に起きた変化の両方を「見たことがある」として覚えます
+- 返事は `replies.jsonl` に残り、同じ条件で動かすと続きから再開します。別名は `--reply-log`
+- 返事の文章から変化を読み取るのは人です。`--rate` とは一緒に使えません。sie.cli にはありません
+
+`sie.beats` のデータでは、番号ごとの `generated` に返事を書けます。
+
+```json
+"generated": {"by": "モデル名", "actual": {"b.lack": 2}, "words": "拾った言葉"}
+```
+
+`--generated` を付けると、返事のある番号は、符号化した実際の変化の代わりに返事を使います。
+`words` は引用と同じ扱いで、`--split` で公開用のデータから外れます。
+
 ## できないこと
 
 - 文章から自動でグラフを作ること（グラフは人が書きます）
