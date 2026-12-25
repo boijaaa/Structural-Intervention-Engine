@@ -68,6 +68,41 @@ python -m benchmarks.compare examples/explore.json examples/domain_transfer.json
 sie.sesm の強みは、たくさん見つけることより、**無駄打ちせずに、見つけ終わったところで止まること**です。
 全部の結果はスクリプトの出力で確認できます。
 
+## 気分を回しながら探す（sie.cyclic）
+
+sie.sesm は、毎回いちばん点の高い手を1つ選びます。
+sie.cyclic は、その上に「気分の極」の層を足したものです。気分は1つに固定されず、入れ替わりながら手を選びます。
+
+```sh
+python -m sie.cyclic examples/domain_transfer.json --seed 3
+python -m sie.cyclic examples/operator_and_mark.json --beat 30
+```
+
+1手ごとの流れ:
+
+1. **極を自動で取り出す。** 変化の形（どの変数が上がり、どれが下がったか）が似ているもの同士をつなぎ、つながったかたまり1つを極1つにします。人物ごとに分けて取り出します
+2. **極をくじで引く。** 引いた極の中で、構造的に新しい手のうち点が一番高い手を打ちます
+3. **極の重み P を動かす。** 引いた極が少し強まり、回転で別の極が前に出て、強くなりすぎた極は抑えられます。極は P の大きい順に輪に並べ、隣どうしで均します。輪は毎手並べ替えます
+4. **閉じる手を外す。** `pairs`（思い込みと実際）の差を一気に縮める手は、打つ前に候補から外します。ゆっくり縮んだときは、極の重みを平らに戻します
+5. **止まる。** どの極にも、構造的に新しい手が残っていなければ止まります
+
+P の動かし方は、作者の別の研究 Controlled Reinforced Selection Dynamics（回転、強化、偏りの戻し、免疫、ヒステリシス、群れの同期）を、Rotating Sushi Dynamics の順番で使っています。
+
+`examples/operator_and_mark.json` の30番の直前から始めると、極は8つ取れます（aに3つ、bに5つ）。
+極の層だけを400手回すと、8つとも一度は先頭に来て、先頭の入れ替わりは60回前後でした（seed 0〜2）。
+
+輪を P の順に並べ替える場合と、並べ替えない場合も比べました（seed 0〜19の平均）。
+
+| 輪 | 最下位の極の重み | 先頭の入れ替わり |
+|---|---|---|
+| 並べ替える | 0.0074 | 65回 |
+| 並べ替えない | 0.0070 | 50回 |
+
+最下位の極が戻ってくる効果はほとんどありません。変わるのは入れ替わりの多さです。
+
+くじを使うので、`--seed` が同じなら同じ結果、違えば違う結果になります。
+これは手で書いたグラフを探るための仕組みで、人の気分を測ったり予測したりするものではありません。
+
 ## できないこと
 
 - 文章から自動でグラフを作ること（グラフは人が書きます）
@@ -91,6 +126,10 @@ simulates bounded ripple effects, prefers changes whose structural pattern is ne
 is saturated. Optional 1–5 ratings tune the ranking with normalized LMS.
 Use it for plot design, team or codebase what-if analysis, and coding sequences
 of instructions to generative AI. Stdlib only.
+`sie.cyclic` adds a layer of automatically extracted poles (clusters of similar
+change patterns per agent) whose weights rotate under Controlled Reinforced
+Selection Dynamics; moves that would close a belief–truth gap are cut, and it
+stops when no pole has a structurally new move left.
 
 ## 関連リポジトリ
 
