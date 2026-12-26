@@ -268,8 +268,8 @@ SIEは「次に何を変えるか」の層です。観測側の層として次�
 - [residual-processing-variables](https://github.com/boijaaa/residual-processing-variables)（RPV）
 - [hoho-consciousness-engine](https://github.com/boijaaa/hoho-consciousness-engine)
 - [truth-saying-engine](https://github.com/boijaaa/truth-saying-engine)
-- [strategic-non-representation](https://github.com/boijaaa/strategic-non-representation)（SNR）
-- [omission-dependent-consistency](https://github.com/boijaaa/omission-dependent-consistency)（ODC）
+- [strategic-non-representation](https://github.com/boijaaa/omission-observatory/tree/main/strategic-non-representation)（SNR）
+- [omission-dependent-consistency](https://github.com/boijaaa/omission-observatory/tree/main/omission-dependent-consistency)（ODC）
 
 ---
 
