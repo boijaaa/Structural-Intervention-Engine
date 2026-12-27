@@ -263,13 +263,14 @@ weights build up, one pole leads, and everything is flushed at the new moon.
 
 ## 関連リポジトリ
 
-SIEは「次に何を変えるか」の層です。観測側の層として次のリポジトリと組み合わせる予定です。
+SIEは「次に何を変えるか」を探索します。介入の判断に必要な情報や、AIが情報を選ぶときの傾向は、次の研究で調べています。
 
-- [residual-processing-variables](https://github.com/boijaaa/residual-processing-variables)（RPV）
-- [hoho-consciousness-engine](https://github.com/boijaaa/hoho-consciousness-engine)
-- [truth-saying-engine](https://github.com/boijaaa/truth-saying-engine)
-- [strategic-non-representation](https://github.com/boijaaa/omission-observatory/tree/main/strategic-non-representation)（SNR）
-- [omission-dependent-consistency](https://github.com/boijaaa/omission-observatory/tree/main/omission-dependent-consistency)（ODC）
+| 研究 | 調べていること |
+|---|---|
+| [NL-SIE](https://github.com/boijaaa/nonlinear-structural-intervention-engine) | 正しい介入を選ぶには、どの情報を記憶に残す必要があるか |
+| [Aion–Kairos](https://github.com/boijaaa/Aion-Kairos) | 二人の予測が一致したとき、どんな質問で見落としに気づけるか |
+| [PSC-AI](https://github.com/boijaaa/psc-ai-benchmark) | 記録を一つだけ残せるとき、目的の伝え方でLLMの選択はどう変わるか |
+| [SSAOM](https://github.com/boijaaa/ssaom-conditional-outcome-benchmark) | 条件文の表現や規則の順序を変えると、LLMが選ぶ結論はどう変わるか |
 
 ---
 
@@ -323,8 +324,7 @@ not a validated model of a person's cognition or an autonomous causal discovery 
 
 ## 日本語
 
-既存のRPV等が「何に注目するか」を評価するのに対し、SIEは
-「次に何を変化させるか」を探索します。分野固有の語彙を
+SIEは「次に何を変化させるか」を探索します。分野固有の語彙を
 エンジン本体に埋め込まず、外部JSONで初期状態・制約・関係を定義します。
 
 ### 実行（Python 3.10以上、外部依存なし）
@@ -387,14 +387,11 @@ feedback.jsonは小説指示9–15を手動抽象化したケース。
 これは設定した因果仮説の動作検証であり、実際の人物心理の推定ではありません。
 domain_transfer.jsonはソフトウェア最適化・技術的負債を題材に同じコードを実行します。
 
-### 既存研究との連携
+### 観測データとの連携
 
-RPVのREADMEで確認したAPIは ProcessingVariableAnalyzer().analyze(...).to_dict()。
-今版は独立実行可能なため、そのライブラリをインポートしません。
-将来はRPVのD/G/R/S/C/P/L/K/Tを観測特徴として取り込み、候補生成や
-評価枠の設定に利用できます。ただし、テキスト類似度由来の数値と
-因果状態変数は異なる意味を持つため、直接同一視しないでください。
-HohoEngine、TruthSayingEngine、SNR、ODCも同様に観測層として接続予定です。
+SIEは単独で実行できます。将来は、複数の文章を比較して得た差異や省略の指標を、
+介入候補の生成や評価基準の設定に使う予定です。文章の類似度から得た数値と
+グラフの状態変数は意味が異なるため、両者を直接同一視しないでください。
 
 ### 研究の次段階
 
