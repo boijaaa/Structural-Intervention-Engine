@@ -1,5 +1,7 @@
 # Structural Intervention Engine (SIE)
 
+[English](README.en.md)
+
 [![test](https://github.com/boijaaa/Structural-Intervention-Engine/actions/workflows/test.yml/badge.svg)](https://github.com/boijaaa/Structural-Intervention-Engine/actions/workflows/test.yml)
 
 **「次に何を変えると、新しい展開が起きるか」を探す道具です。**
